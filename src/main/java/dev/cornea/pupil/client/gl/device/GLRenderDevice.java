@@ -210,7 +210,7 @@ public class GLRenderDevice implements RenderDevice {
                 for (int i = 0; i < n; i++) {
                     int quads = count.get(countPos + i) >>> 2;
                     if (quads > 0) {
-                        GL32C.glDrawElementsBaseVertex(GL11C.GL_TRIANGLES, quads * 6, GL11C.GL_UNSIGNED_INT, 0L, first.get(firstPos + i));
+                        GL32C.glDrawElementsBaseVertex(GlCoreContext.get().trianglesMode(), quads * 6, GL11C.GL_UNSIGNED_INT, 0L, first.get(firstPos + i));
                     }
                 }
                 GlCoreContext.get().checkError("pupil_multiDrawArrays");
@@ -233,7 +233,7 @@ public class GLRenderDevice implements RenderDevice {
                     return;
                 }
                 GlCoreContext.get().quadIndexBuffer().bindAndEnsureQuads(maxQuads);
-                GlFunctions.INDIRECT_DRAW.glMultiDrawElementsIndirect(GL11C.GL_TRIANGLES, GL11C.GL_UNSIGNED_INT, pointer, count, stride);
+                GlFunctions.INDIRECT_DRAW.glMultiDrawElementsIndirect(GlCoreContext.get().trianglesMode(), GL11C.GL_UNSIGNED_INT, pointer, count, stride);
                 GlCoreContext.get().checkError("pupil_multiDrawElementsIndirect");
                 return;
             }
