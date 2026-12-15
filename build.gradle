@@ -10,6 +10,32 @@ base {
     archivesName = project.archives_base_name
 }
 
+sourceSets {
+    m2Capture {
+        compileClasspath += main.compileClasspath + main.output
+        runtimeClasspath += main.runtimeClasspath + main.output
+    }
+}
+
+loom {
+    accessWidenerPath = file("src/main/resources/pupil.accesswidener")
+    createRemapConfigurations(sourceSets.m2Capture)
+
+    runs {
+        m2Capture {
+            client()
+            source(sourceSets.m2Capture)
+            property("cornea.m2OutputDir", file("docs/evidence/m2").absolutePath)
+            property("cornea.glErrorCheck", "true")
+            programArg("--width")
+            programArg("1280")
+            programArg("--height")
+            programArg("720")
+            ideConfigGenerated(false)
+        }
+    }
+}
+
 repositories {
     mavenLocal()
 }
@@ -65,6 +91,13 @@ dependencies {
         modImplementation "dev.cornea:cornea-glcore:${project.cornea_glcore_version}"
     }
 
+    modM2CaptureImplementation(fabricApi.module("fabric-api-base", project.fabric_api_version)) {
+        exclude group: 'net.fabricmc', module: 'fabric-loader'
+    }
+    modM2CaptureImplementation(fabricApi.module("fabric-lifecycle-events-v1", project.fabric_api_version)) {
+        exclude group: 'net.fabricmc', module: 'fabric-loader'
+    }
+
     if (isMacArm64) {
         [
             'lwjgl',
@@ -97,7 +130,7 @@ if (isMacArm64) {
 }
 
 tasks.withType(JavaExec).configureEach { task ->
-    if (task.name.startsWith('runClient')) {
+    if (task.name.startsWith('runClient') || task.name == 'runM2Capture') {
         def overrideJava = providers.gradleProperty('cornea.runJava').orNull
         def zulu8Java = new File(System.getProperty('user.home'), 'Library/Java/JavaVirtualMachines/zulu-8.jdk/Contents/Home/bin/java')
         if (overrideJava) {
@@ -130,9 +163,23 @@ processResources {
     }
 }
 
+processM2CaptureResources {
+    inputs.property "version", project.version
+    filesMatching("fabric.mod.json") {
+        expand "version": project.version
+    }
+}
+
+tasks.named('check') {
+    dependsOn tasks.named('m2CaptureClasses')
+}
+
 tasks.withType(JavaCompile).configureEach {
     it.options.encoding = "UTF-8"
-    it.options.release = 8
+    def jdk8Compiler = javaToolchains.compilerFor {
+        languageVersion = JavaLanguageVersion.of(8)
+    }
+    javaCompiler.set(jdk8Compiler)
 }
 
 java {

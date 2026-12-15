@@ -3,22 +3,36 @@
   "id": "pupil",
   "version": "${version}",
   "name": "Pupil",
-  "description": "Minecraft 1.16.1 backport of Sodium 0.2.0 (by CaffeineMC) for Cornea.",
+  "description": "Minecraft 1.16.1 backport of Sodium 0.2.0 (by CaffeineMC) running on OpenGL 4.1 Core via Cornea GLCore.",
   "authors": [
     "CaffeineMC (upstream Sodium 0.2.0)",
     "Cornea Contributors"
   ],
   "license": "LGPL-3.0-only",
+  "icon": "assets/pupil/icon.png",
   "environment": "client",
   "entrypoints": {
     "client": [
+      "dev.cornea.pupil.client.SodiumClientMod",
       "dev.cornea.pupil.PupilMod"
     ]
   },
+  "custom": {
+    "fabric-renderer-api-v1:contains_renderer": true
+  },
+  "accessWidener": "pupil.accesswidener",
+  "mixins": [
+    "pupil.mixins.json"
+  ],
   "depends": {
     "fabricloader": ">=0.16.0",
     "minecraft": "1.16.1",
     "java": ">=8",
     "cornea-glcore": "*"
+  },
+  "breaks": {
+    "sodium": "*",
+    "optifabric": "*",
+    "canvas": "*"
   }
 }

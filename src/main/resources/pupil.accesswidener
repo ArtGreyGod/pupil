@@ -1,0 +1,8 @@
+accessWidener v2 named
+
+accessible class net/minecraft/client/model/geom/ModelPart$Vertex
+accessible class net/minecraft/client/model/geom/ModelPart$Polygon
+accessible class net/minecraft/client/renderer/texture/TextureAtlasSprite$InterpolationData
+
+accessible method net/minecraft/client/renderer/texture/TextureAtlasSprite$InterpolationData uploadInterpolatedFrame ()V
+accessible method net/minecraft/client/renderer/culling/Frustum cubeInFrustum (DDDDDD)Z

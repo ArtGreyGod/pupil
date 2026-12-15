@@ -1,0 +1,31 @@
+{
+  "minecraftVersion": "1.16.1",
+  "fabricLoaderVersion": "0.16.14",
+  "lwjglVersion": "3.3.1 SNAPSHOT",
+  "javaVersion": "1.8.0_514",
+  "osArch": "aarch64",
+  "glVendor": "Apple",
+  "glRenderer": "Apple M4",
+  "glVersion": "4.1 Metal - 91.7",
+  "glErrorCount": 0,
+  "chunkBackendName": "Oneshot",
+  "pupilDebugStrings": [
+    "Chunk Renderer: Oneshot"
+  ],
+  "soakTicks": 240,
+  "soakDurationSeconds": 11.99,
+  "soakAvgFps": 58.7,
+  "distanceFlownBlocks": 360.0,
+  "completedChunksAfterSoak": 125,
+  "worldSeed": 424242,
+  "scenes": [
+    "01_overworld_day.png",
+    "02_overworld_f3.png",
+    "03_pupil_options_gui.png",
+    "04_overworld_sunset_fog.png",
+    "05_underwater_fog.png",
+    "06_nether.png",
+    "07_end.png",
+    "08_post_flight_soak.png"
+  ]
+}
