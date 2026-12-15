@@ -6,3 +6,6 @@ accessible class net/minecraft/client/renderer/texture/TextureAtlasSprite$Interp
 
 accessible method net/minecraft/client/renderer/texture/TextureAtlasSprite$InterpolationData uploadInterpolatedFrame ()V
 accessible method net/minecraft/client/renderer/culling/Frustum cubeInFrustum (DDDDDD)Z
+
+accessible field com/mojang/blaze3d/platform/Window windowedWidth I
+accessible field com/mojang/blaze3d/platform/Window windowedHeight I

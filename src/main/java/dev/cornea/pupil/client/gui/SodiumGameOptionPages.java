@@ -7,11 +7,13 @@ import dev.cornea.pupil.client.gui.options.*;
 import dev.cornea.pupil.client.gui.options.binding.compat.VanillaBooleanOptionBinding;
 import dev.cornea.pupil.client.gui.options.control.ControlValueFormatter;
 import dev.cornea.pupil.client.gui.options.control.CyclingControl;
+import dev.cornea.pupil.client.gui.options.control.ListControl;
 import dev.cornea.pupil.client.gui.options.control.SliderControl;
 import dev.cornea.pupil.client.gui.options.control.TickBoxControl;
 import dev.cornea.pupil.client.gui.options.storage.MinecraftOptionsStorage;
 import dev.cornea.pupil.client.gui.options.storage.SodiumOptionsStorage;
 import dev.cornea.pupil.client.render.chunk.backends.multidraw.MultidrawChunkRenderBackend;
+import dev.cornea.pupil.client.util.ScreenResolutions;
 import dev.cornea.pupil.client.util.UnsafeUtil;
 import net.minecraft.client.AttackIndicatorStatus;
 import net.minecraft.client.GraphicsStatus;
@@ -27,6 +29,7 @@ public class SodiumGameOptionPages {
 
     public static OptionPage general() {
         List<OptionGroup> groups = new ArrayList<>();
+        ScreenResolutions resolutions = ScreenResolutions.detect();
 
         groups.add(OptionGroup.createBuilder()
                 .add(OptionImpl.createBuilder(int.class, vanillaOpts)
@@ -74,6 +77,15 @@ public class SodiumGameOptionPages {
                             Minecraft client = Minecraft.getInstance();
                             client.resizeDisplay();
                         }, opts -> opts.guiScale)
+                        .build())
+                // Before "Fullscreen", so that changing both at once still sees the old window mode
+                .add(OptionImpl.createBuilder(int.class, vanillaOpts)
+                        .setName("Resolution")
+                        .setTooltip("The size of the game window, or the screen resolution in fullscreen. Lower values improve frame rates. High-density " +
+                                "screens (such as Retina) draw more pixels than the number shown here.")
+                        .setControl(option -> new ListControl(option, resolutions.getNames()))
+                        .setBinding((opts, value) -> resolutions.select(opts, value), resolutions::getSelected)
+                        .setImpact(OptionImpact.HIGH)
                         .build())
                 .add(OptionImpl.createBuilder(boolean.class, vanillaOpts)
                         .setName("Fullscreen")
