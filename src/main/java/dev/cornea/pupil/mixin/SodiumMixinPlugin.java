@@ -9,7 +9,13 @@ import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 
 import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.List;
+import java.util.Properties;
 import java.util.Set;
 
 @SuppressWarnings("unused")
@@ -18,9 +24,16 @@ public class SodiumMixinPlugin implements IMixinConfigPlugin {
 
     private final Logger logger = LogManager.getLogger("Pupil");
     private SodiumConfig config;
+    private boolean disabled;
 
     @Override
     public void onLoad(String mixinPackage) {
+        this.disabled = isRendererDisabled();
+
+        if (this.disabled) {
+            this.logger.warn("Pupil renderer is disabled; falling back to the vanilla chunk renderer");
+        }
+
         try {
             this.config = SodiumConfig.load(new File("./config/pupil-mixins.properties"));
         } catch (Exception e) {
@@ -31,6 +44,33 @@ public class SodiumMixinPlugin implements IMixinConfigPlugin {
                 this.config.getOptionCount(), this.config.getOptionOverrideCount());
     }
 
+    /**
+     * Debug/fallback toggle shared with Cornea: {@code -Dcornea.disablePupil=true}, or
+     * {@code usePupilRenderer=false} in {@code config/cornea.properties}.
+     */
+    private boolean isRendererDisabled() {
+        if (Boolean.getBoolean("cornea.disablePupil")) {
+            return true;
+        }
+
+        Path path = Paths.get("config", "cornea.properties");
+
+        if (!Files.isRegularFile(path)) {
+            return false;
+        }
+
+        Properties properties = new Properties();
+
+        try (InputStream in = Files.newInputStream(path)) {
+            properties.load(in);
+        } catch (IOException | IllegalArgumentException e) {
+            this.logger.error("Could not read {}; leaving the Pupil renderer enabled", path, e);
+            return false;
+        }
+
+        return "false".equalsIgnoreCase(properties.getProperty("usePupilRenderer", "true").trim());
+    }
+
     @Override
     public String getRefMapperConfig() {
         return null;
@@ -38,6 +78,10 @@ public class SodiumMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
+        if (this.disabled) {
+            return false;
+        }
+
         if (!mixinClassName.startsWith(MIXIN_PACKAGE_ROOT)) {
             this.logger.error("Expected mixin '{}' to start with package root '{}', treating as foreign and " +
                     "disabling!", mixinClassName, MIXIN_PACKAGE_ROOT);
