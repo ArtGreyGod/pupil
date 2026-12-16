@@ -8,7 +8,7 @@ core context. It is part of [Cornea](https://github.com/ArtGreyGod/cornea), whic
 > Pupil is **not affiliated with or endorsed by CaffeineMC or IrisShaders**. Please don't report problems with it to them.
 
 Differences from Sodium 0.2.0: it works on macOS with Apple Silicon, the settings are redesigned, and there is a Resolution
-option. There are no downloads, only the source code.
+option. It is included in the [downloads of Cornea](https://github.com/ArtGreyGod/cornea/releases).
 
 ## Building
 
