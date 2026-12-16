@@ -1,21 +1,24 @@
 package dev.cornea.pupil.client.gui.widgets;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import dev.cornea.pupil.client.gui.theme.Theme;
 import dev.cornea.pupil.client.util.Dim2i;
 import net.minecraft.client.gui.components.Widget;
 
 public class FlatButtonWidget extends AbstractWidget implements Widget {
     private final Dim2i dim;
     private final String label;
+    private final int accent;
     private final Runnable action;
 
-    private boolean selected;
     private boolean enabled = true;
     private boolean visible = true;
 
-    public FlatButtonWidget(Dim2i dim, String label, Runnable action) {
+    /** @param accent the color of the button, or 0 for a neutral one */
+    public FlatButtonWidget(Dim2i dim, String label, int accent, Runnable action) {
         this.dim = dim;
         this.label = label;
+        this.accent = accent;
         this.action = action;
     }
 
@@ -25,23 +28,10 @@ public class FlatButtonWidget extends AbstractWidget implements Widget {
             return;
         }
 
-        boolean hovered = this.dim.containsCursor(mouseX, mouseY);
-
-        int backgroundColor = this.enabled ? (hovered ? 0xE0000000 : 0x90000000) : 0x60000000;
-        int textColor = this.enabled ? 0xFFFFFFFF : 0x90FFFFFF;
-
-        int strWidth = this.font.width(this.label);
-
-        this.drawRect(this.dim.getOriginX(), this.dim.getOriginY(), this.dim.getLimitX(), this.dim.getLimitY(), backgroundColor);
-        this.drawString(matrixStack, this.label, this.dim.getCenterX() - (strWidth / 2), this.dim.getCenterY() - 4, textColor);
-
-        if (this.enabled && this.selected) {
-            this.drawRect(this.dim.getOriginX(), this.dim.getLimitY() - 1, this.dim.getLimitX(), this.dim.getLimitY(), 0xFF94E4D3);
-        }
-    }
-
-    public void setSelected(boolean selected) {
-        this.selected = selected;
+        Theme.drawButton(matrixStack, this.dim.getOriginX(), this.dim.getOriginY(), this.dim.getWidth(), this.dim.getHeight(), this.accent,
+                this.enabled, this.dim.containsCursor(mouseX, mouseY));
+        Theme.drawCenteredText(matrixStack, Theme.trim(this.label, this.dim.getWidth() - 4), this.dim.getCenterX(), this.dim.getCenterY() - 4,
+                this.enabled ? Theme.TEXT : Theme.TEXT_DIM);
     }
 
     @Override
@@ -51,13 +41,21 @@ public class FlatButtonWidget extends AbstractWidget implements Widget {
         }
 
         if (button == 0 && this.dim.containsCursor(mouseX, mouseY)) {
-            this.action.run();
             this.playClickSound();
+            this.action.run();
 
             return true;
         }
 
         return false;
+    }
+
+    public String getLabel() {
+        return this.label;
+    }
+
+    public Dim2i getDimensions() {
+        return this.dim;
     }
 
     public void setEnabled(boolean enabled) {

@@ -2,6 +2,7 @@ package dev.cornea.pupil.client.gui.options.control;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.cornea.pupil.client.gui.options.Option;
+import dev.cornea.pupil.client.gui.theme.Theme;
 import dev.cornea.pupil.client.util.Dim2i;
 import org.apache.commons.lang3.Validate;
 
@@ -12,7 +13,7 @@ import java.util.List;
  * anywhere else goes forward. The option's value is the index in the list.
  */
 public class ListControl implements Control<Integer> {
-    private static final int VALUE_WIDTH = 90;
+    private static final int VALUE_WIDTH = 84;
 
     private final Option<Integer> option;
     private final List<String> names;
@@ -34,11 +35,6 @@ public class ListControl implements Control<Integer> {
         return new ListControlElement(this.option, dim, this.names);
     }
 
-    @Override
-    public int getMaxWidth() {
-        return VALUE_WIDTH + 12;
-    }
-
     private static class ListControlElement extends ControlElement<Integer> {
         private final List<String> names;
 
@@ -49,21 +45,27 @@ public class ListControl implements Control<Integer> {
         }
 
         @Override
+        protected int getControlWidth() {
+            return VALUE_WIDTH;
+        }
+
+        @Override
         public void render(PoseStack matrixStack, int mouseX, int mouseY, float delta) {
             super.render(matrixStack, mouseX, mouseY, delta);
 
             String name = this.names.get(this.option.getValue());
-            int right = this.dim.getLimitX() - 6;
-            int y = this.dim.getCenterY() - 4;
+            int right = this.getRight();
+            int y = this.getTextY();
+            int color = this.getValueColor();
 
             if (this.hovered && this.option.isAvailable()) {
                 int left = right - VALUE_WIDTH;
 
-                this.drawString(matrixStack, "<", left, y, 0xFFFFFFFF);
-                this.drawString(matrixStack, ">", right - this.getStringWidth(">"), y, 0xFFFFFFFF);
-                this.drawString(matrixStack, name, left + (VALUE_WIDTH - this.getStringWidth(name)) / 2, y, 0xFFFFFFFF);
+                this.font.drawShadow(matrixStack, "<", left, y, Theme.TEXT);
+                this.font.drawShadow(matrixStack, ">", right - this.getStringWidth(">"), y, Theme.TEXT);
+                this.font.drawShadow(matrixStack, name, left + (VALUE_WIDTH - this.getStringWidth(name)) / 2, y, color);
             } else {
-                this.drawString(matrixStack, name, right - this.getStringWidth(name), y, 0xFFFFFFFF);
+                this.font.drawShadow(matrixStack, name, right - this.getStringWidth(name), y, color);
             }
         }
 
@@ -73,7 +75,7 @@ public class ListControl implements Control<Integer> {
                 return false;
             }
 
-            int left = this.dim.getLimitX() - 6 - VALUE_WIDTH;
+            int left = this.getRight() - VALUE_WIDTH;
             boolean back = mouseX >= left && mouseX < left + VALUE_WIDTH / 3.0D;
 
             this.option.setValue(Math.floorMod(this.option.getValue() + (back ? -1 : 1), this.names.size()));
