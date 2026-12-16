@@ -10,6 +10,7 @@ import dev.cornea.pupil.client.gui.options.control.CyclingControl;
 import dev.cornea.pupil.client.gui.options.control.ListControl;
 import dev.cornea.pupil.client.gui.options.control.SliderControl;
 import dev.cornea.pupil.client.gui.options.control.TickBoxControl;
+import dev.cornea.pupil.client.gui.theme.Theme;
 import dev.cornea.pupil.client.gui.options.storage.MinecraftOptionsStorage;
 import dev.cornea.pupil.client.gui.options.storage.SodiumOptionsStorage;
 import dev.cornea.pupil.client.render.chunk.backends.multidraw.MultidrawChunkRenderBackend;
@@ -141,7 +142,7 @@ public class SodiumGameOptionPages {
                         .build())
                 .build());
 
-        return new OptionPage("General", ImmutableList.copyOf(groups));
+        return new OptionPage("General", Theme.GENERAL, ImmutableList.copyOf(groups));
     }
 
     public static OptionPage quality() {
@@ -198,7 +199,7 @@ public class SodiumGameOptionPages {
                         .setName("Biome Blend")
                         .setTooltip("Controls the range which biomes will be sampled for block colorization. " +
                                 "Higher values greatly increase the amount of time it takes to build chunks for diminishing improvements in quality.")
-                        .setControl(option -> new SliderControl(option, 0, 7, 1, ControlValueFormatter.quantityOrDisabled("block(s)", "None")))
+                        .setControl(option -> new SliderControl(option, 0, 7, 1, (v) -> v == 0 ? "None" : v == 1 ? "1 block" : v + " blocks"))
                         .setBinding((opts, value) -> opts.biomeBlendRadius = value, opts -> opts.biomeBlendRadius)
                         .setImpact(OptionImpact.LOW)
                         .setFlags(OptionFlag.REQUIRES_RENDERER_RELOAD)
@@ -243,10 +244,10 @@ public class SodiumGameOptionPages {
                 .build());
 
 
-        return new OptionPage("Quality", ImmutableList.copyOf(groups));
+        return new OptionPage("Quality", Theme.QUALITY, ImmutableList.copyOf(groups));
     }
 
-    public static OptionPage advanced() {
+    public static OptionPage performance() {
         List<OptionGroup> groups = new ArrayList<>();
 
         groups.add(OptionGroup.createBuilder()
@@ -363,6 +364,6 @@ public class SodiumGameOptionPages {
                 )
                 .build());
 
-        return new OptionPage("Advanced", ImmutableList.copyOf(groups));
+        return new OptionPage("Performance", Theme.PERFORMANCE, ImmutableList.copyOf(groups));
     }
 }

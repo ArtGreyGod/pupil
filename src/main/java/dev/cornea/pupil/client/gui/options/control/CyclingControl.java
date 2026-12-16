@@ -57,11 +57,6 @@ public class CyclingControl<T extends Enum<T>> implements Control<T> {
         return new CyclingControlElement<>(this.option, dim, this.allowedValues, this.names);
     }
 
-    @Override
-    public int getMaxWidth() {
-        return 70;
-    }
-
     private static class CyclingControlElement<T extends Enum<T>> extends ControlElement<T> {
         private final T[] allowedValues;
         private final String[] names;
@@ -83,14 +78,18 @@ public class CyclingControl<T extends Enum<T>> implements Control<T> {
         }
 
         @Override
+        protected int getControlWidth() {
+            return this.getStringWidth(this.names[this.option.getValue().ordinal()]);
+        }
+
+        @Override
         public void render(PoseStack matrixStack, int mouseX, int mouseY, float delta) {
             super.render(matrixStack, mouseX, mouseY, delta);
 
             Enum<T> value = this.option.getValue();
             String name = this.names[value.ordinal()];
 
-            int strWidth = this.getStringWidth(name);
-            this.drawString(matrixStack, name, this.dim.getLimitX() - strWidth - 6, this.dim.getCenterY() - 4, 0xFFFFFFFF);
+            this.font.drawShadow(matrixStack, name, this.getRight() - this.getStringWidth(name), this.getTextY(), this.getValueColor());
         }
 
         @Override

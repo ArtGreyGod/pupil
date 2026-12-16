@@ -2,8 +2,9 @@ package dev.cornea.pupil.client.gui.options.control;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.cornea.pupil.client.gui.options.Option;
+import dev.cornea.pupil.client.gui.theme.AnimatedValue;
+import dev.cornea.pupil.client.gui.theme.Theme;
 import dev.cornea.pupil.client.util.Dim2i;
-import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.util.Mth;
 import org.apache.commons.lang3.Validate;
 
@@ -37,22 +38,19 @@ public class SliderControl implements Control<Integer> {
         return this.option;
     }
 
-    @Override
-    public int getMaxWidth() {
-        return 130;
-    }
-
     private static class Button extends ControlElement<Integer> {
-        private static final int THUMB_WIDTH = 2, TRACK_HEIGHT = 1;
+        private static final int TRACK_WIDTH = 48;
+        /** The thumb sticks out at both ends of the track. */
+        private static final int TRACK_MARGIN = 4;
 
-        private final Rect2i sliderBounds;
+        private final AnimatedValue thumb = new AnimatedValue(Theme.SLIDER_TIME);
         private final ControlValueFormatter formatter;
 
         private final int min;
         private final int range;
         private final int interval;
 
-        private double thumbPosition;
+        private boolean dragging;
 
         public Button(Option<Integer> option, Dim2i dim, int min, int max, int interval, ControlValueFormatter formatter) {
             super(option, dim);
@@ -60,73 +58,36 @@ public class SliderControl implements Control<Integer> {
             this.min = min;
             this.range = max - min;
             this.interval = interval;
-            this.thumbPosition = this.getThumbPositionForValue(option.getValue());
             this.formatter = formatter;
+        }
 
-            this.sliderBounds = new Rect2i(dim.getLimitX() - 96, dim.getCenterY() - 5, 90, 10);
+        private int getTrackX() {
+            return this.getRight() - TRACK_WIDTH - 1;
+        }
+
+        @Override
+        protected int getControlWidth() {
+            return TRACK_WIDTH + 7 + this.getStringWidth(this.formatter.format(this.option.getValue()));
         }
 
         @Override
         public void render(PoseStack matrixStack, int mouseX, int mouseY, float delta) {
             super.render(matrixStack, mouseX, mouseY, delta);
 
-            if (this.option.isAvailable() && this.hovered) {
-                this.renderSlider(matrixStack);
-            } else {
-                this.renderStandaloneValue(matrixStack);
-            }
-        }
-
-        private void renderStandaloneValue(PoseStack matrixStack) {
-            int sliderX = this.sliderBounds.getX();
-            int sliderY = this.sliderBounds.getY();
-            int sliderWidth = this.sliderBounds.getWidth();
-            int sliderHeight = this.sliderBounds.getHeight();
-
             String label = this.formatter.format(this.option.getValue());
-            int labelWidth = this.font.width(label);
+            this.font.drawShadow(matrixStack, label, this.getTrackX() - 6 - this.getStringWidth(label), this.getTextY(), this.getValueColor());
 
-            this.drawString(matrixStack, label, sliderX + sliderWidth - labelWidth, sliderY + (sliderHeight / 2) - 4, 0xFFFFFFFF);
-        }
-
-        private void renderSlider(PoseStack matrixStack) {
-            int sliderX = this.sliderBounds.getX();
-            int sliderY = this.sliderBounds.getY();
-            int sliderWidth = this.sliderBounds.getWidth();
-            int sliderHeight = this.sliderBounds.getHeight();
-
-            this.thumbPosition = this.getThumbPositionForValue(option.getValue());
-
-            double thumbOffset = Mth.clamp((double) (this.getIntValue() - this.min) / this.range * sliderWidth, 0, sliderWidth);
-
-            double thumbX = sliderX + thumbOffset - THUMB_WIDTH;
-            double trackY = sliderY + (sliderHeight / 2) - ((double) TRACK_HEIGHT / 2);
-
-            this.drawRect(thumbX, sliderY, thumbX + (THUMB_WIDTH * 2), sliderY + sliderHeight, 0xFFFFFFFF);
-            this.drawRect(sliderX, trackY, sliderX + sliderWidth, trackY + TRACK_HEIGHT, 0xFFFFFFFF);
-
-            String label = String.valueOf(this.getIntValue());
-
-            int labelWidth = this.font.width(label);
-
-            this.drawString(matrixStack, label, sliderX - labelWidth - 6, sliderY + (sliderHeight / 2) - 4, 0xFFFFFFFF);
-        }
-
-        public int getIntValue() {
-            return this.min + (this.interval * (int) Math.round(this.getSnappedThumbPosition() / this.interval));
-        }
-
-        public double getSnappedThumbPosition() {
-            return this.thumbPosition / (1.0D / this.range);
-        }
-
-        public double getThumbPositionForValue(int value) {
-            return (value - this.min) * (1.0D / this.range);
+            boolean enabled = this.option.isAvailable();
+            float progress = this.thumb.follow((double) (this.option.getValue() - this.min) / this.range);
+            Theme.drawSlider(matrixStack, this.getTrackX(), this.dim.getCenterY(), TRACK_WIDTH, Mth.clamp(progress, 0.0F, 1.0F),
+                    this.accent, enabled, enabled && (this.hovered || this.dragging));
         }
 
         @Override
         public boolean mouseClicked(double mouseX, double mouseY, int button) {
-            if (this.option.isAvailable() && button == 0 && this.sliderBounds.contains((int) mouseX, (int) mouseY)) {
+            if (this.option.isAvailable() && button == 0 && this.dim.containsCursor(mouseX, mouseY)
+                    && mouseX >= this.getTrackX() - TRACK_MARGIN) {
+                this.dragging = true;
                 this.setValueFromMouse(mouseX);
 
                 return true;
@@ -135,30 +96,32 @@ public class SliderControl implements Control<Integer> {
             return false;
         }
 
-        private void setValueFromMouse(double d) {
-            this.setValue((d - (double) this.sliderBounds.getX()) / (double) this.sliderBounds.getWidth());
+        @Override
+        public boolean mouseReleased(double mouseX, double mouseY, int button) {
+            boolean wasDragging = this.dragging;
+            this.dragging = false;
+
+            return wasDragging;
         }
 
-        private void setValue(double d) {
-            this.thumbPosition = Mth.clamp(d, 0.0D, 1.0D);
+        @Override
+        public boolean mouseDragged(double mouseX, double mouseY, int button, double deltaX, double deltaY) {
+            if (this.dragging && this.option.isAvailable()) {
+                this.setValueFromMouse(mouseX);
 
-            int value = this.getIntValue();
+                return true;
+            }
+
+            return false;
+        }
+
+        private void setValueFromMouse(double mouseX) {
+            double position = Mth.clamp((mouseX - this.getTrackX()) / TRACK_WIDTH, 0.0D, 1.0D);
+            int value = this.min + this.interval * (int) Math.round(position * this.range / this.interval);
 
             if (this.option.getValue() != value) {
                 this.option.setValue(value);
             }
         }
-
-        @Override
-        public boolean mouseDragged(double mouseX, double mouseY, int button, double deltaX, double deltaY) {
-            if (this.option.isAvailable() && button == 0) {
-                this.setValueFromMouse(mouseX);
-
-                return true;
-            }
-
-            return false;
-        }
     }
-
 }
