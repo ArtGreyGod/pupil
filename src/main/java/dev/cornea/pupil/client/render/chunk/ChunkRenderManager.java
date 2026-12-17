@@ -271,10 +271,16 @@ public class ChunkRenderManager<T extends ChunkGraphicsState> implements ChunkSt
     }
 
     private void unloadPending() {
+        if (this.unloadQueue.isEmpty()) {
+            return;
+        }
+
         while (!this.unloadQueue.isEmpty()) {
             this.unloadQueue.dequeue()
                     .delete();
         }
+
+        this.backend.cleanUp(RenderDevice.INSTANCE.createCommandList());
     }
 
     public Collection<BlockEntity> getVisibleBlockEntities() {
@@ -400,7 +406,7 @@ public class ChunkRenderManager<T extends ChunkGraphicsState> implements ChunkSt
         CommandList commandList = device.createCommandList();
 
         this.backend.begin(matrixStack);
-        this.backend.render(commandList, iterator, new ChunkCameraContext(x, y, z));
+        this.backend.render(commandList, iterator, new ChunkCameraContext(x, y, z), pass.isTranslucent());
         this.backend.end(matrixStack);
 
         commandList.flush();

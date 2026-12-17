@@ -6,7 +6,9 @@ in vec2 v_LightCoord; // The interpolated light map texture coordinates
 
 uniform sampler2D u_BlockTex; // The block texture sampler
 uniform sampler2D u_LightTex; // The light map texture sampler
+#ifdef USE_ALPHA_TEST
 uniform float u_AlphaCutoff;
+#endif
 
 layout(location = 0) out vec4 fragColor;
 
@@ -45,9 +47,11 @@ void main() {
     // Blend the colors from both textures and the vertex itself
     vec4 diffuseColor = sampleBlockTex * sampleLightTex * v_Color;
 
-    if (u_AlphaCutoff >= 0.0 && diffuseColor.a <= u_AlphaCutoff) {
+#ifdef USE_ALPHA_TEST
+    if (diffuseColor.a <= u_AlphaCutoff) {
         discard;
     }
+#endif
 
 #ifdef USE_FOG
     float fogFactor = clamp(getFogFactor(), 0.0, 1.0);

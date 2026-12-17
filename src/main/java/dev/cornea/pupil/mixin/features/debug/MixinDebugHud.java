@@ -31,10 +31,6 @@ public abstract class MixinDebugHud {
         strings.add("");
         strings.addAll(getChunkRendererDebugStrings());
 
-        if (SodiumClientMod.options().advanced.ignoreDriverBlacklist) {
-            strings.add(ChatFormatting.RED + "(!!) Driver blacklist ignored");
-        }
-
         for (int i = 0; i < strings.size(); i++) {
             String str = strings.get(i);
 

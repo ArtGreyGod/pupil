@@ -15,12 +15,11 @@ import dev.cornea.pupil.client.gui.SodiumGameOptions;
 import dev.cornea.pupil.client.model.vertex.type.ChunkVertexType;
 import dev.cornea.pupil.client.render.chunk.ChunkRenderBackend;
 import dev.cornea.pupil.client.render.chunk.ChunkRenderManager;
-import dev.cornea.pupil.client.render.chunk.backends.multidraw.MultidrawChunkRenderBackend;
-import dev.cornea.pupil.client.render.chunk.backends.oneshot.ChunkRenderBackendOneshot;
 import dev.cornea.pupil.client.render.chunk.data.ChunkRenderData;
 import dev.cornea.pupil.client.render.chunk.format.DefaultModelVertexFormats;
 import dev.cornea.pupil.client.render.chunk.passes.BlockRenderPass;
 import dev.cornea.pupil.client.render.chunk.passes.BlockRenderPassManager;
+import dev.cornea.pupil.client.render.chunk.region.RegionChunkRenderBackend;
 import dev.cornea.pupil.client.render.pipeline.context.ChunkRenderCacheShared;
 import dev.cornea.pupil.client.util.math.FrustumExtended;
 import dev.cornea.pupil.client.world.ChunkStatusListener;
@@ -264,35 +263,17 @@ public class SodiumWorldRenderer implements ChunkStatusListener {
 
         this.renderDistance = this.client.options.renderDistance;
 
-        SodiumGameOptions opts = SodiumClientMod.options();
-
         this.renderPassManager = BlockRenderPassManager.createDefaultMappings();
 
-        final ChunkVertexType vertexFormat;
-
-        if (opts.advanced.useCompactVertexFormat) {
-            vertexFormat = DefaultModelVertexFormats.MODEL_VERTEX_HFP;
-        } else {
-            vertexFormat = DefaultModelVertexFormats.MODEL_VERTEX_SFP;
-        }
-
-        this.chunkRenderBackend = createChunkRenderBackend(device, opts, vertexFormat);
+        this.chunkRenderBackend = createChunkRenderBackend(device, DefaultModelVertexFormats.MODEL_VERTEX_HFP);
         this.chunkRenderBackend.createShaders(device);
 
         this.chunkRenderManager = new ChunkRenderManager<>(this, this.chunkRenderBackend, this.renderPassManager, this.world, this.renderDistance);
         this.chunkRenderManager.restoreChunks(this.loadedChunkPositions);
     }
 
-    private static ChunkRenderBackend<?> createChunkRenderBackend(RenderDevice device,
-                                                                  SodiumGameOptions options,
-                                                                  ChunkVertexType vertexFormat) {
-        boolean disableBlacklist = SodiumClientMod.options().advanced.ignoreDriverBlacklist;
-
-        if (options.advanced.useChunkMultidraw && MultidrawChunkRenderBackend.isSupported(disableBlacklist)) {
-            return new MultidrawChunkRenderBackend(device, vertexFormat);
-        } else {
-            return new ChunkRenderBackendOneshot(vertexFormat);
-        }
+    private static ChunkRenderBackend<?> createChunkRenderBackend(RenderDevice device, ChunkVertexType vertexFormat) {
+        return new RegionChunkRenderBackend(device, vertexFormat);
     }
 
     public void renderTileEntities(PoseStack matrices, RenderBuffers bufferBuilders, Long2ObjectMap<SortedSet<BlockDestructionProgress>> blockBreakingProgressions,

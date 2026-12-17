@@ -23,6 +23,7 @@ public class ChunkProgram extends GlProgram {
     private final int uBlockTex;
     private final int uLightTex;
     private final int uAlphaCutoff;
+    private final int uRegionOffset;
 
     // The fog shader component used by this program in order to setup the appropriate GL state
     private final ChunkShaderFogComponent fogShader;
@@ -36,9 +37,15 @@ public class ChunkProgram extends GlProgram {
         this.uLightTex = this.getUniformLocation("u_LightTex");
         this.uModelScale = this.getUniformLocation("u_ModelScale");
         this.uTextureScale = this.getUniformLocation("u_TextureScale");
+        this.uRegionOffset = this.getUniformLocation("u_RegionOffset");
         this.uAlphaCutoff = GL20C.glGetUniformLocation(handle, "u_AlphaCutoff");
 
         this.fogShader = fogShaderFunction.apply(this);
+    }
+
+    /** Where the region that is drawn next starts, relative to the camera. */
+    public void setRegionOffset(float x, float y, float z) {
+        GL20C.glUniform3f(this.uRegionOffset, x, y, z);
     }
 
     public void setup(PoseStack matrixStack, float modelScale, float textureScale) {

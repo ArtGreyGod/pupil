@@ -13,6 +13,7 @@ import dev.cornea.pupil.client.render.chunk.data.ChunkRenderData;
 import dev.cornea.pupil.client.render.chunk.format.ChunkModelOffset;
 import dev.cornea.pupil.client.render.chunk.passes.BlockRenderPass;
 import dev.cornea.pupil.client.render.chunk.passes.BlockRenderPassManager;
+import dev.cornea.pupil.client.render.chunk.region.RenderRegion;
 import dev.cornea.pupil.client.util.UnsafeUtil;
 import net.minecraft.client.renderer.RenderType;
 import com.mojang.blaze3d.platform.MemoryTracker;
@@ -25,6 +26,8 @@ import java.util.Map;
  * shrink a buffer.
  */
 public class ChunkBuildBuffers {
+    private static final int SECTION_INDEX_OFFSET = 6;
+
     private final ChunkModelBuffers[] delegates;
     private final VertexBufferBuilder[][] buffersByLayer;
     private final ChunkVertexType vertexType;
@@ -75,8 +78,9 @@ public class ChunkBuildBuffers {
     /**
      * Creates immutable baked chunk meshes from all non-empty scratch buffers and resets the state of all mesh
      * builders. This is used after all blocks have been rendered to pass the finished meshes over to the graphics card.
+     * @param sectionIndex see {@link RenderRegion#getSectionIndex}
      */
-    public ChunkMeshData createMesh(BlockRenderPass pass) {
+    public ChunkMeshData createMesh(BlockRenderPass pass, int sectionIndex) {
         VertexBufferBuilder[] builders = this.buffersByLayer[pass.ordinal()];
 
         ChunkMeshData meshData = new ChunkMeshData();
@@ -112,6 +116,11 @@ public class ChunkBuildBuffers {
         }
 
         buffer.flip();
+
+        // Every chunk vertex format starts with the position in three shorts. The writers leave the fourth one empty.
+        for (int i = SECTION_INDEX_OFFSET; i < bufferLen; i += this.vertexType.getCustomVertexFormat().getStride()) {
+            buffer.putShort(i, (short) sectionIndex);
+        }
 
         meshData.setVertexData(new VertexData(buffer, this.vertexType.getCustomVertexFormat()));
 
