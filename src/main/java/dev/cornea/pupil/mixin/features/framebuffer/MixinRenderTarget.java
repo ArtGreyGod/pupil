@@ -2,6 +2,7 @@ package dev.cornea.pupil.mixin.features.framebuffer;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.platform.GlStateManager;
+import dev.cornea.pupil.client.render.FramePresentation;
 import org.lwjgl.opengl.GL11C;
 import org.lwjgl.opengl.GL30C;
 import org.spongepowered.asm.mixin.Mixin;
@@ -29,7 +30,7 @@ public class MixinRenderTarget {
     /** Copies the finished picture to the window. Vanilla draws a rectangle with a texture instead. */
     @Inject(method = "_blitToScreen", at = @At("HEAD"), cancellable = true)
     private void copyToScreen(int width, int height, boolean opaque, CallbackInfo ci) {
-        if (!opaque || canCopy == Boolean.FALSE || GL11C.glGetInteger(GL30C.GL_DRAW_FRAMEBUFFER_BINDING) != 0) {
+        if (!opaque || !FramePresentation.shouldCopy() || canCopy == Boolean.FALSE || GL11C.glGetInteger(GL30C.GL_DRAW_FRAMEBUFFER_BINDING) != 0) {
             return;
         }
 
