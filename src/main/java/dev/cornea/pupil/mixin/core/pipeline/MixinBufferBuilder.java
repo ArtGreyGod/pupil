@@ -1,10 +1,12 @@
 package dev.cornea.pupil.mixin.core.pipeline;
 
 import dev.cornea.pupil.client.gl.attribute.BufferVertexFormat;
+import dev.cornea.pupil.client.model.vertex.VanillaVertexTypes;
 import dev.cornea.pupil.client.model.vertex.VertexDrain;
 import dev.cornea.pupil.client.model.vertex.VertexSink;
 import dev.cornea.pupil.client.model.vertex.buffer.VertexBufferView;
 import dev.cornea.pupil.client.model.vertex.type.BlittableVertexType;
+import dev.cornea.pupil.client.model.vertex.formats.quad.PositionTextureQuadVertexType;
 import dev.cornea.pupil.client.model.vertex.type.VertexType;
 import dev.cornea.pupil.client.util.UnsafeUtil;
 import org.apache.logging.log4j.Logger;
@@ -13,6 +15,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import com.mojang.blaze3d.platform.MemoryTracker;
 import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import java.nio.ByteBuffer;
@@ -90,7 +93,12 @@ public abstract class MixinBufferBuilder implements VertexBufferView, VertexDrai
     }
 
     @Override
+    @SuppressWarnings("unchecked")
     public <T extends VertexSink> T createSink(VertexType<T> factory) {
+        if (factory == VanillaVertexTypes.QUADS && this.format == DefaultVertexFormat.POSITION_TEX) {
+            factory = (VertexType<T>) PositionTextureQuadVertexType.INSTANCE;
+        }
+
         BlittableVertexType<T> blittable = factory.asBlittable();
 
         if (blittable != null && blittable.getBufferVertexFormat() == this.getVertexFormat())  {
