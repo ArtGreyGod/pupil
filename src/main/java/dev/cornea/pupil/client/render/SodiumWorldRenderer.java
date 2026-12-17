@@ -10,6 +10,7 @@ import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import dev.cornea.pupil.client.SodiumClientMod;
+import dev.cornea.pupil.client.gl.compat.LegacyFogHelper;
 import dev.cornea.pupil.client.gl.device.RenderDevice;
 import dev.cornea.pupil.client.gui.SodiumGameOptions;
 import dev.cornea.pupil.client.model.vertex.type.ChunkVertexType;
@@ -61,6 +62,7 @@ public class SodiumWorldRenderer implements ChunkStatusListener {
 
     private double lastCameraX, lastCameraY, lastCameraZ;
     private double lastCameraPitch, lastCameraYaw;
+    private float lastFogCutoff;
 
     private boolean useEntityCulling;
 
@@ -197,6 +199,11 @@ public class SodiumWorldRenderer implements ChunkStatusListener {
         boolean dirty = pos.x != this.lastCameraX || pos.y != this.lastCameraY || pos.z != this.lastCameraZ ||
                 pitch != this.lastCameraPitch || yaw != this.lastCameraYaw;
 
+        // Chunks behind the fog are skipped. It can also go away while the player stands still, for example when the boss
+        // bar of the dragon disappears after leaving the End.
+        float fogCutoff = LegacyFogHelper.getFogCutoff();
+        dirty |= fogCutoff != this.lastFogCutoff;
+
         if (dirty) {
             this.chunkRenderManager.markDirty();
         }
@@ -206,6 +213,7 @@ public class SodiumWorldRenderer implements ChunkStatusListener {
         this.lastCameraZ = pos.z;
         this.lastCameraPitch = pitch;
         this.lastCameraYaw = yaw;
+        this.lastFogCutoff = fogCutoff;
 
         profiler.popPush("chunk_update");
 
