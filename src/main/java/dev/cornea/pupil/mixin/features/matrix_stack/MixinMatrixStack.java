@@ -7,8 +7,10 @@ import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Quaternion;
+import java.util.ArrayDeque;
 import java.util.Deque;
 
 @Mixin(PoseStack.class)
@@ -16,6 +18,38 @@ public class MixinMatrixStack {
     @Shadow
     @Final
     private Deque<PoseStack.Pose> poseStack;
+
+    /** Poses that were taken off the stack, to use them again instead of making new ones. */
+    @Unique
+    private final Deque<PoseStack.Pose> unusedPoses = new ArrayDeque<>();
+
+    /**
+     * @reason Use poses again, models need several of them per part and frame
+     * @author Cornea Contributors
+     */
+    @Overwrite
+    public void pushPose() {
+        PoseStack.Pose last = this.poseStack.getLast();
+        PoseStack.Pose pose = this.unusedPoses.pollLast();
+
+        if (pose == null) {
+            pose = PoseAccessor.create(last.pose().copy(), last.normal().copy());
+        } else {
+            MatrixUtil.getExtendedMatrix(pose.pose()).copyFrom(last.pose());
+            pose.normal().load(last.normal());
+        }
+
+        this.poseStack.addLast(pose);
+    }
+
+    /**
+     * @reason See above
+     * @author Cornea Contributors
+     */
+    @Overwrite
+    public void popPose() {
+        this.unusedPoses.addLast(this.poseStack.removeLast());
+    }
 
     /**
      * @reason Use our faster specialized function

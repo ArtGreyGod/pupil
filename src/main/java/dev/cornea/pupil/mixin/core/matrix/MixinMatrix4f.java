@@ -65,6 +65,27 @@ public class MixinMatrix4f implements Matrix4fExtended {
     protected float m33;
 
     @Override
+    public void copyFrom(Matrix4f other) {
+        MixinMatrix4f o = (MixinMatrix4f) (Object) other;
+        this.m00 = o.m00;
+        this.m01 = o.m01;
+        this.m02 = o.m02;
+        this.m03 = o.m03;
+        this.m10 = o.m10;
+        this.m11 = o.m11;
+        this.m12 = o.m12;
+        this.m13 = o.m13;
+        this.m20 = o.m20;
+        this.m21 = o.m21;
+        this.m22 = o.m22;
+        this.m23 = o.m23;
+        this.m30 = o.m30;
+        this.m31 = o.m31;
+        this.m32 = o.m32;
+        this.m33 = o.m33;
+    }
+
+    @Override
     public void translate(float x, float y, float z) {
         this.m03 = this.m00 * x + this.m01 * y + this.m02 * z + this.m03;
         this.m13 = this.m10 * x + this.m11 * y + this.m12 * z + this.m13;

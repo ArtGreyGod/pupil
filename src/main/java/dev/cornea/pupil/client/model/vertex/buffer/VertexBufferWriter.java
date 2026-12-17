@@ -37,6 +37,12 @@ public abstract class VertexBufferWriter implements VertexSink {
         this.vertexCount = 0;
     }
 
+    /** Makes it ready for another use, at the current end of the buffer. */
+    public void reset() {
+        this.vertexCount = 0;
+        this.onBufferStorageChanged();
+    }
+
     /**
      * Advances the write pointer forward by the stride of one vertex. This should always be called after a
      * vertex is written. Implementations which override this should always call invoke the super implementation.

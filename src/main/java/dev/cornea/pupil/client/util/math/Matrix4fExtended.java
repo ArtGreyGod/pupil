@@ -1,8 +1,12 @@
 package dev.cornea.pupil.client.util.math;
 
+import com.mojang.math.Matrix4f;
 import com.mojang.math.Quaternion;
 
 public interface Matrix4fExtended {
+    /** Copies all values of the other one. */
+    void copyFrom(Matrix4f other);
+
     /**
      * Applies the specified rotation to this matrix in-place.
      *

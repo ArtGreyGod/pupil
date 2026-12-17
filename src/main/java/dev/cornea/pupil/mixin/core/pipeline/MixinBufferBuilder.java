@@ -2,6 +2,8 @@ package dev.cornea.pupil.mixin.core.pipeline;
 
 import dev.cornea.pupil.client.gl.attribute.BufferVertexFormat;
 import dev.cornea.pupil.client.model.vertex.VanillaVertexTypes;
+import dev.cornea.pupil.client.model.vertex.buffer.VertexBufferWriter;
+import dev.cornea.pupil.client.model.vertex.type.VanillaVertexType;
 import dev.cornea.pupil.client.model.vertex.VertexDrain;
 import dev.cornea.pupil.client.model.vertex.VertexSink;
 import dev.cornea.pupil.client.model.vertex.buffer.VertexBufferView;
@@ -13,6 +15,7 @@ import org.apache.logging.log4j.Logger;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import com.mojang.blaze3d.platform.MemoryTracker;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
@@ -92,6 +95,12 @@ public abstract class MixinBufferBuilder implements VertexBufferView, VertexDrai
         this.nextElementByte += vertexCount * format.getStride();
     }
 
+    @Unique
+    private VertexType<?> writerType;
+
+    @Unique
+    private VertexSink writer;
+
     @Override
     @SuppressWarnings("unchecked")
     public <T extends VertexSink> T createSink(VertexType<T> factory) {
@@ -102,7 +111,19 @@ public abstract class MixinBufferBuilder implements VertexBufferView, VertexDrai
         BlittableVertexType<T> blittable = factory.asBlittable();
 
         if (blittable != null && blittable.getBufferVertexFormat() == this.getVertexFormat())  {
-            return blittable.createBufferWriter(this, UnsafeUtil.isAvailable());
+            // Models ask for one for each of their parts. Only ours, since others might keep something between uses.
+            if (!(blittable instanceof VanillaVertexType) && blittable != PositionTextureQuadVertexType.INSTANCE) {
+                return blittable.createBufferWriter(this, UnsafeUtil.isAvailable());
+            }
+
+            if (this.writerType != blittable) {
+                this.writer = blittable.createBufferWriter(this, UnsafeUtil.isAvailable());
+                this.writerType = blittable;
+            } else {
+                ((VertexBufferWriter) this.writer).reset();
+            }
+
+            return (T) this.writer;
         }
 
         return factory.createFallbackWriter((VertexConsumer) this);
