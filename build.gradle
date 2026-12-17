@@ -38,6 +38,7 @@ loom {
 
 repositories {
     mavenLocal()
+    mavenCentral()
 }
 
 def osName = System.getProperty('os.name').toLowerCase(Locale.ROOT)
@@ -90,6 +91,9 @@ dependencies {
     } else {
         modImplementation "dev.cornea:cornea-glcore:${project.cornea_glcore_version}"
     }
+
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.9.2'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.9.2'
 
     modM2CaptureImplementation(fabricApi.module("fabric-api-base", project.fabric_api_version)) {
         exclude group: 'net.fabricmc', module: 'fabric-loader'
@@ -180,6 +184,10 @@ tasks.withType(JavaCompile).configureEach {
         languageVersion = JavaLanguageVersion.of(8)
     }
     javaCompiler.set(jdk8Compiler)
+}
+
+tasks.withType(Test).configureEach {
+    useJUnitPlatform()
 }
 
 java {
