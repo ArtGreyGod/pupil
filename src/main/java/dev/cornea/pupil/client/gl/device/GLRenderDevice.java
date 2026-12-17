@@ -6,13 +6,14 @@ import dev.cornea.pupil.client.gl.buffer.GlBuffer;
 import dev.cornea.pupil.client.gl.buffer.GlBufferTarget;
 import dev.cornea.pupil.client.gl.buffer.GlBufferUsage;
 import dev.cornea.pupil.client.gl.buffer.GlMutableBuffer;
-import dev.cornea.pupil.client.gl.func.GlFunctions;
 import dev.cornea.pupil.client.gl.state.GlStateTracker;
 import dev.cornea.pupil.client.gl.tessellation.*;
+import dev.cornea.pupil.client.render.chunk.region.DrawBatch;
 import org.lwjgl.opengl.*;
+import org.lwjgl.system.MemoryUtil;
+import org.lwjgl.system.Pointer;
 
 import java.nio.ByteBuffer;
-import java.nio.IntBuffer;
 
 public class GLRenderDevice implements RenderDevice {
     private final GlStateTracker stateTracker = new GlStateTracker();
@@ -65,7 +66,7 @@ public class GLRenderDevice implements RenderDevice {
         @Override
         public void bindVertexArray(GlVertexArray array) {
             if (this.stateTracker.makeVertexArrayActive(array)) {
-                GlFunctions.VERTEX_ARRAY.glBindVertexArray(array.handle());
+                GL30C.glBindVertexArray(array.handle());
             }
         }
 
@@ -87,7 +88,7 @@ public class GLRenderDevice implements RenderDevice {
             this.bindBuffer(GlBufferTarget.COPY_READ_BUFFER, src);
             this.bindBuffer(GlBufferTarget.COPY_WRITE_BUFFER, dst);
 
-            GlFunctions.BUFFER_COPY.glCopyBufferSubData(GL31C.GL_COPY_READ_BUFFER, GL31C.GL_COPY_WRITE_BUFFER, readOffset, writeOffset, bytes);
+            GL31C.glCopyBufferSubData(GL31C.GL_COPY_READ_BUFFER, GL31C.GL_COPY_WRITE_BUFFER, readOffset, writeOffset, bytes);
         }
 
         @Override
@@ -107,7 +108,7 @@ public class GLRenderDevice implements RenderDevice {
         @Override
         public void unbindVertexArray() {
             if (this.stateTracker.makeVertexArrayActive(null)) {
-                GlFunctions.VERTEX_ARRAY.glBindVertexArray(GlVertexArray.NULL_ARRAY_ID);
+                GL30C.glBindVertexArray(GlVertexArray.NULL_ARRAY_ID);
             }
         }
 
@@ -137,7 +138,7 @@ public class GLRenderDevice implements RenderDevice {
             int handle = array.handle();
             array.invalidateHandle();
 
-            GlFunctions.VERTEX_ARRAY.glDeleteVertexArrays(handle);
+            GL30C.glDeleteVertexArrays(handle);
         }
 
         @Override
@@ -170,74 +171,36 @@ public class GLRenderDevice implements RenderDevice {
 
         @Override
         public GlTessellation createTessellation(GlPrimitiveType primitiveType, TessellationBinding[] bindings) {
-            if (GlVertexArrayTessellation.isSupported()) {
-                GlVertexArrayTessellation tessellation = new GlVertexArrayTessellation(new GlVertexArray(GLRenderDevice.this), primitiveType, bindings);
-                tessellation.init(this);
+            GlVertexArrayTessellation tessellation = new GlVertexArrayTessellation(new GlVertexArray(GLRenderDevice.this), primitiveType, bindings);
+            tessellation.init(this);
 
-                return tessellation;
-            } else {
-                return new GlFallbackTessellation(primitiveType, bindings);
-            }
+            return tessellation;
         }
     }
 
     private class ImmediateDrawCommandList implements DrawCommandList {
-        public ImmediateDrawCommandList() {
-
-        }
+        /** All parts use the same indices, from the start of the index buffer. */
+        private final long zeros = MemoryUtil.nmemCallocChecked(DrawBatch.CAPACITY, Pointer.POINTER_SIZE);
 
         @Override
-        public void multiDrawArrays(IntBuffer first, IntBuffer count) {
-            GlPrimitiveType primitiveType = GLRenderDevice.this.activeTessellation.getPrimitiveType();
-            if (primitiveType == GlPrimitiveType.QUADS) {
-                int n = Math.min(first.remaining(), count.remaining());
-                if (n <= 0) {
-                    return;
-                }
-                int firstPos = first.position();
-                int countPos = count.position();
-                int maxQuads = 0;
-                for (int i = 0; i < n; i++) {
-                    int quads = count.get(countPos + i) >>> 2;
-                    if (quads > maxQuads) {
-                        maxQuads = quads;
-                    }
-                }
-                if (maxQuads <= 0) {
-                    return;
-                }
-                GlCoreContext.get().quadIndexBuffer().bindAndEnsureQuads(maxQuads);
-                for (int i = 0; i < n; i++) {
-                    int quads = count.get(countPos + i) >>> 2;
-                    if (quads > 0) {
-                        GL32C.glDrawElementsBaseVertex(GlCoreContext.get().trianglesMode(), quads * 6, GL11C.GL_UNSIGNED_INT, 0L, first.get(firstPos + i));
-                    }
-                }
-                GlCoreContext.get().checkError("pupil_multiDrawArrays");
+        public void drawQuads(DrawBatch batch, boolean multiDraw) {
+            if (batch.isEmpty()) {
                 return;
             }
-            GL20C.glMultiDrawArrays(primitiveType.getId(), first, count);
-        }
 
-        @Override
-        public void multiDrawArraysIndirect(long pointer, int count, int stride) {
-            GlPrimitiveType primitiveType = GLRenderDevice.this.activeTessellation.getPrimitiveType();
-            GlFunctions.INDIRECT_DRAW.glMultiDrawArraysIndirect(primitiveType.getId(), pointer, count, stride);
-        }
+            // Patches if a shader pack uses tessellation
+            int mode = GlCoreContext.get().trianglesMode();
+            GlCoreContext.get().quadIndexBuffer().bindAndEnsureQuads(batch.getMaxQuads());
 
-        @Override
-        public void multiDrawElementsIndirect(long pointer, int count, int stride, int maxQuads) {
-            GlPrimitiveType primitiveType = GLRenderDevice.this.activeTessellation.getPrimitiveType();
-            if (primitiveType == GlPrimitiveType.QUADS) {
-                if (count <= 0 || maxQuads <= 0) {
-                    return;
+            if (multiDraw) {
+                GL32C.nglMultiDrawElementsBaseVertex(mode, batch.getIndexCounts(), GL11C.GL_UNSIGNED_INT, this.zeros, batch.size(), batch.getFirstVertices());
+            } else {
+                for (int i = 0; i < batch.size(); i++) {
+                    GL32C.glDrawElementsBaseVertex(mode, batch.getIndexCount(i), GL11C.GL_UNSIGNED_INT, 0L, batch.getFirstVertex(i));
                 }
-                GlCoreContext.get().quadIndexBuffer().bindAndEnsureQuads(maxQuads);
-                GlFunctions.INDIRECT_DRAW.glMultiDrawElementsIndirect(GlCoreContext.get().trianglesMode(), GL11C.GL_UNSIGNED_INT, pointer, count, stride);
-                GlCoreContext.get().checkError("pupil_multiDrawElementsIndirect");
-                return;
             }
-            GlFunctions.INDIRECT_DRAW.glMultiDrawElementsIndirect(primitiveType.getId(), GL11C.GL_UNSIGNED_INT, pointer, count, stride);
+
+            GlCoreContext.get().checkError("pupil_drawQuads");
         }
 
         @Override

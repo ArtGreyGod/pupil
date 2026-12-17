@@ -27,8 +27,12 @@ public interface ChunkRenderBackend<T extends ChunkGraphicsState> {
      * @param commandList The command list which OpenGL commands should be serialized to
      * @param renders An iterator over the list of chunks to be rendered
      * @param camera The camera context containing chunk offsets for the current render
+     * @param translucent Whether things further away have to be drawn first
      */
-    void render(CommandList commandList, ChunkRenderListIterator<T> renders, ChunkCameraContext camera);
+    void render(CommandList commandList, ChunkRenderListIterator<T> renders, ChunkCameraContext camera, boolean translucent);
+
+    /** Called regularly, to free memory that isn't needed any more. */
+    void cleanUp(CommandList commandList);
 
     void createShaders(RenderDevice device);
 

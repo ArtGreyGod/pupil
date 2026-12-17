@@ -13,11 +13,15 @@ import dev.cornea.pupil.client.render.chunk.ChunkRenderBackend;
 import dev.cornea.pupil.client.render.chunk.format.ChunkMeshAttribute;
 import net.minecraft.resources.ResourceLocation;
 import com.mojang.blaze3d.vertex.PoseStack;
+import dev.cornea.glcore.gl.GlCoreContext;
+import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.List;
 
 public abstract class ChunkRenderShaderBackend<T extends ChunkGraphicsState>
         implements ChunkRenderBackend<T> {
-    private final EnumMap<ChunkFogMode, ChunkProgram> programs = new EnumMap<>(ChunkFogMode.class);
+    private final EnumMap<ChunkFogMode, ChunkProgram> opaquePrograms = new EnumMap<>(ChunkFogMode.class);
+    private final EnumMap<ChunkFogMode, ChunkProgram> alphaTestPrograms = new EnumMap<>(ChunkFogMode.class);
 
     protected final ChunkVertexType vertexType;
     protected final GlVertexFormat<ChunkMeshAttribute> vertexFormat;
@@ -29,12 +33,18 @@ public abstract class ChunkRenderShaderBackend<T extends ChunkGraphicsState>
         this.vertexFormat = vertexType.getCustomVertexFormat();
     }
 
-    private ChunkProgram createShader(RenderDevice device, ChunkFogMode fogMode, GlVertexFormat<ChunkMeshAttribute> vertexFormat) {
+    private ChunkProgram createShader(RenderDevice device, ChunkFogMode fogMode, boolean alphaTest) {
+        List<String> defines = new ArrayList<>(fogMode.getDefines());
+
+        if (alphaTest) {
+            defines.add("USE_ALPHA_TEST");
+        }
+
         GlShader vertShader = ShaderLoader.loadShader(device, ShaderType.VERTEX,
-                new ResourceLocation("pupil", "chunk_gl20.v.glsl"), fogMode.getDefines());
+                new ResourceLocation("pupil", "chunk.v.glsl"), defines);
 
         GlShader fragShader = ShaderLoader.loadShader(device, ShaderType.FRAGMENT,
-                new ResourceLocation("pupil", "chunk_gl20.f.glsl"), fogMode.getDefines());
+                new ResourceLocation("pupil", "chunk.f.glsl"), defines);
 
         try {
             return GlProgram.builder(new ResourceLocation("pupil", "chunk_shader"))
@@ -44,7 +54,6 @@ public abstract class ChunkRenderShaderBackend<T extends ChunkGraphicsState>
                     .bindAttribute("a_Color", ChunkShaderBindingPoints.COLOR)
                     .bindAttribute("a_TexCoord", ChunkShaderBindingPoints.TEX_COORD)
                     .bindAttribute("a_LightCoord", ChunkShaderBindingPoints.LIGHT_COORD)
-                    .bindAttribute("d_ModelOffset", ChunkShaderBindingPoints.MODEL_OFFSET)
                     .build((program, name) -> new ChunkProgram(device, program, name, fogMode.getFactory()));
         } finally {
             vertShader.delete();
@@ -54,14 +63,17 @@ public abstract class ChunkRenderShaderBackend<T extends ChunkGraphicsState>
 
     @Override
     public final void createShaders(RenderDevice device) {
-        this.programs.put(ChunkFogMode.NONE, this.createShader(device, ChunkFogMode.NONE, this.vertexFormat));
-        this.programs.put(ChunkFogMode.LINEAR, this.createShader(device, ChunkFogMode.LINEAR, this.vertexFormat));
-        this.programs.put(ChunkFogMode.EXP2, this.createShader(device, ChunkFogMode.EXP2, this.vertexFormat));
+        for (ChunkFogMode fogMode : ChunkFogMode.values()) {
+            // A shader that can discard pixels keeps the graphics card from skipping the ones that are hidden behind
+            // others. Most blocks don't need it, and that makes a big difference on tile-based ones, like Apple's.
+            this.opaquePrograms.put(fogMode, this.createShader(device, fogMode, false));
+            this.alphaTestPrograms.put(fogMode, this.createShader(device, fogMode, true));
+        }
     }
 
     @Override
     public void begin(PoseStack matrixStack) {
-        this.activeProgram = this.programs.get(LegacyFogHelper.getFogMode());
+        this.activeProgram = (GlCoreContext.get().state().alphaTestEnabled ? this.alphaTestPrograms : this.opaquePrograms).get(LegacyFogHelper.getFogMode());
         this.activeProgram.bind();
         this.activeProgram.setup(matrixStack, this.vertexType.getModelScale(), this.vertexType.getTextureScale());
     }
@@ -74,9 +86,8 @@ public abstract class ChunkRenderShaderBackend<T extends ChunkGraphicsState>
 
     @Override
     public void delete() {
-        for (ChunkProgram shader : this.programs.values()) {
-            shader.delete();
-        }
+        this.opaquePrograms.values().forEach(ChunkProgram::delete);
+        this.alphaTestPrograms.values().forEach(ChunkProgram::delete);
     }
 
     @Override

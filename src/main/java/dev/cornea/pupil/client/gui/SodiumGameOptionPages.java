@@ -13,7 +13,6 @@ import dev.cornea.pupil.client.gui.options.control.TickBoxControl;
 import dev.cornea.pupil.client.gui.theme.Theme;
 import dev.cornea.pupil.client.gui.options.storage.MinecraftOptionsStorage;
 import dev.cornea.pupil.client.gui.options.storage.SodiumOptionsStorage;
-import dev.cornea.pupil.client.render.chunk.backends.multidraw.MultidrawChunkRenderBackend;
 import dev.cornea.pupil.client.util.ScreenResolutions;
 import dev.cornea.pupil.client.util.UnsafeUtil;
 import net.minecraft.client.AttackIndicatorStatus;
@@ -260,17 +259,6 @@ public class SodiumGameOptionPages {
                         .setBinding((opts, value) -> opts.advanced.useChunkMultidraw = value, opts -> opts.advanced.useChunkMultidraw)
                         .setFlags(OptionFlag.REQUIRES_RENDERER_RELOAD)
                         .setImpact(OptionImpact.EXTREME)
-                        .setEnabled(MultidrawChunkRenderBackend.isSupported(sodiumOpts.getData().advanced.ignoreDriverBlacklist))
-                        .build())
-                .add(OptionImpl.createBuilder(boolean.class, sodiumOpts)
-                        .setName("Use Vertex Array Objects")
-                        .setTooltip("Helps to improve performance by moving information about how vertex data should be rendered into " +
-                                "the driver, allowing it to better optimize for repeated rendering of the same objects. There is generally " +
-                                "no reason to disable this unless you're using incompatible mods.")
-                        .setControl(TickBoxControl::new)
-                        .setBinding((opts, value) -> opts.advanced.useVertexArrayObjects = value, opts -> opts.advanced.useVertexArrayObjects)
-                        .setFlags(OptionFlag.REQUIRES_RENDERER_RELOAD)
-                        .setImpact(OptionImpact.LOW)
                         .build())
                 .build());
 
@@ -283,17 +271,6 @@ public class SodiumGameOptionPages {
                         .setControl(TickBoxControl::new)
                         .setImpact(OptionImpact.MEDIUM)
                         .setBinding((opts, value) -> opts.advanced.useBlockFaceCulling = value, opts -> opts.advanced.useBlockFaceCulling)
-                        .setFlags(OptionFlag.REQUIRES_RENDERER_RELOAD)
-                        .build()
-                )
-                .add(OptionImpl.createBuilder(boolean.class, sodiumOpts)
-                        .setName("Use Compact Vertex Format")
-                        .setTooltip("If enabled, a more compact vertex format will be used for rendering chunks. This can reduce graphics memory usage and bandwidth " +
-                                "requirements significantly, especially for integrated graphics cards, but can cause z-fighting with some resource packs due " +
-                                "to how it reduces the precision of position and texture coordinate attributes.")
-                        .setControl(TickBoxControl::new)
-                        .setImpact(OptionImpact.MEDIUM)
-                        .setBinding((opts, value) -> opts.advanced.useCompactVertexFormat = value, opts -> opts.advanced.useCompactVertexFormat)
                         .setFlags(OptionFlag.REQUIRES_RENDERER_RELOAD)
                         .build()
                 )
@@ -348,18 +325,6 @@ public class SodiumGameOptionPages {
                         .setImpact(OptionImpact.HIGH)
                         .setEnabled(UnsafeUtil.isSupported())
                         .setBinding((opts, value) -> opts.advanced.allowDirectMemoryAccess = value, opts -> opts.advanced.allowDirectMemoryAccess)
-                        .build()
-                )
-                .build());
-
-        groups.add(OptionGroup.createBuilder()
-                .add(OptionImpl.createBuilder(boolean.class, sodiumOpts)
-                        .setName("Ignore Driver Blacklist")
-                        .setTooltip("If enabled, known incompatibilities with your hardware/driver configuration will be ignored, allowing you to enable options that " +
-                                "may cause issues with your game. You should generally not touch this option unless you know exactly what you are doing. After changing " +
-                                "this option, you must save, close, and then re-open the settings screen.")
-                        .setControl(TickBoxControl::new)
-                        .setBinding((opts, value) -> opts.advanced.ignoreDriverBlacklist = value, opts -> opts.advanced.ignoreDriverBlacklist)
                         .build()
                 )
                 .build());

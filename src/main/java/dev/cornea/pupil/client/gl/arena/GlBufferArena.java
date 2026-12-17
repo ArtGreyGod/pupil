@@ -1,6 +1,8 @@
+/*
+ * Part of Pupil, based on Sodium by CaffeineMC. Licensed under the GNU Lesser General Public License v3.0.
+ */
 package dev.cornea.pupil.client.gl.arena;
 
-import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
 import dev.cornea.pupil.client.gl.buffer.GlBuffer;
 import dev.cornea.pupil.client.gl.buffer.GlBufferTarget;
 import dev.cornea.pupil.client.gl.buffer.GlBufferUsage;
@@ -8,127 +10,142 @@ import dev.cornea.pupil.client.gl.buffer.GlMutableBuffer;
 import dev.cornea.pupil.client.gl.device.CommandList;
 import dev.cornea.pupil.client.gl.device.RenderDevice;
 
-import java.util.Set;
+import java.util.Map;
+import java.util.TreeMap;
 
+/** One big buffer on the graphics card that many meshes share. Grows when it's full. */
 public class GlBufferArena {
-    private static final GlBufferUsage BUFFER_USAGE = GlBufferUsage.GL_DYNAMIC_DRAW;
+    private static final GlBufferUsage BUFFER_USAGE = GlBufferUsage.GL_STATIC_DRAW;
 
     private final RenderDevice device;
-    private final int resizeIncrement;
 
-    private final Set<GlBufferSegment> freeRegions = new ObjectLinkedOpenHashSet<>();
+    /** The length of each free range, by where it starts. Ranges never touch each other. */
+    private final TreeMap<Integer, Integer> free = new TreeMap<>();
 
-    private GlMutableBuffer vertexBuffer;
+    private GlMutableBuffer buffer;
 
-    private int position;
+    /** Nothing after this is used. */
+    private int end;
     private int capacity;
-    private int allocCount;
+    private int segments;
 
-    public GlBufferArena(RenderDevice device, int initialSize, int resizeIncrement) {
+    public GlBufferArena(RenderDevice device, int initialSize) {
         this.device = device;
+        this.capacity = initialSize;
 
         try (CommandList commands = device.createCommandList()) {
-            this.vertexBuffer = commands.createMutableBuffer(BUFFER_USAGE);
-            commands.allocateBuffer(GlBufferTarget.COPY_WRITE_BUFFER, this.vertexBuffer, initialSize);
-        }
-
-        this.resizeIncrement = resizeIncrement;
-        this.capacity = initialSize;
-    }
-
-    private void resize(CommandList commandList, int newCapacity) {
-        GlMutableBuffer src = this.vertexBuffer;
-        GlMutableBuffer dst = commandList.createMutableBuffer(BUFFER_USAGE);
-
-        commandList.allocateBuffer(GlBufferTarget.COPY_WRITE_BUFFER, dst, newCapacity);
-        commandList.copyBufferSubData(src, dst, 0, 0, this.position);
-        commandList.deleteBuffer(src);
-
-        this.vertexBuffer = dst;
-        this.capacity = newCapacity;
-    }
-
-    public void prepareBuffer(CommandList commandList, int bytes) {
-        if (this.position + bytes >= this.capacity) {
-            this.resize(commandList, this.getNextSize(bytes));
+            this.buffer = this.createBuffer(commands, initialSize);
         }
     }
 
-    public GlBufferSegment uploadBuffer(CommandList commandList, GlBuffer readBuffer, int readOffset, int byteCount) {
-        this.prepareBuffer(commandList, byteCount);
+    private GlMutableBuffer createBuffer(CommandList commands, int size) {
+        GlMutableBuffer buffer = commands.createMutableBuffer(BUFFER_USAGE);
+        commands.allocateBuffer(GlBufferTarget.COPY_WRITE_BUFFER, buffer, size);
 
-        GlBufferSegment segment = this.alloc(byteCount);
-
-        commandList.copyBufferSubData(readBuffer, this.vertexBuffer, readOffset, segment.getStart(), byteCount);
-
-        return segment;
+        return buffer;
     }
 
-    private int getNextSize(int len) {
-        return Math.max(this.capacity + this.resizeIncrement, this.capacity + len);
-    }
+    /** Copies data into this arena. Afterwards, {@link #getBuffer()} might be a different one. */
+    public GlBufferSegment upload(CommandList commands, GlBuffer source, int length) {
+        int start = this.takeFreeRange(length);
 
-    public void free(GlBufferSegment segment) {
-        if (!this.freeRegions.add(segment)) {
-            throw new IllegalArgumentException("Segment already freed");
-        }
+        if (start < 0) {
+            start = this.end;
+            this.end += length;
 
-        this.allocCount--;
-    }
-
-    private GlBufferSegment alloc(int len) {
-        GlBufferSegment segment = this.allocReuse(len);
-
-        if (segment == null) {
-            segment = new GlBufferSegment(this, this.position, len);
-
-            this.position += len;
-        }
-
-        this.allocCount++;
-
-        return segment;
-    }
-
-    private GlBufferSegment allocReuse(int len) {
-        GlBufferSegment bestSegment = null;
-
-        for (GlBufferSegment segment : this.freeRegions) {
-            if (segment.getLength() < len) {
-                continue;
-            }
-
-            if (bestSegment == null || bestSegment.getLength() > segment.getLength()) {
-                bestSegment = segment;
+            if (this.end > this.capacity) {
+                this.grow(commands, start);
             }
         }
 
-        if (bestSegment == null) {
-            return null;
+        this.segments++;
+        commands.copyBufferSubData(source, this.buffer, 0, start, length);
+
+        return new GlBufferSegment(this, start, length);
+    }
+
+    private void grow(CommandList commands, int used) {
+        this.capacity = Math.max(this.end, this.capacity + (this.capacity >> 1));
+
+        GlMutableBuffer old = this.buffer;
+        this.buffer = this.createBuffer(commands, this.capacity);
+
+        if (used > 0) {
+            commands.copyBufferSubData(old, this.buffer, 0, 0, used);
         }
 
-        this.freeRegions.remove(bestSegment);
+        commands.deleteBuffer(old);
+    }
 
-        int excess = bestSegment.getLength() - len;
+    /** @return the start of the smallest free range that is big enough, or -1 */
+    private int takeFreeRange(int length) {
+        Map.Entry<Integer, Integer> best = null;
 
-        if (excess > 0) {
-            this.freeRegions.add(new GlBufferSegment(this, bestSegment.getStart() + len, excess));
+        for (Map.Entry<Integer, Integer> range : this.free.entrySet()) {
+            if (range.getValue() >= length && (best == null || range.getValue() < best.getValue())) {
+                best = range;
+            }
         }
 
-        return new GlBufferSegment(this, bestSegment.getStart(), len);
+        if (best == null) {
+            return -1;
+        }
+
+        int start = best.getKey();
+        int rest = best.getValue() - length;
+
+        this.free.remove(start);
+
+        if (rest > 0) {
+            this.free.put(start + length, rest);
+        }
+
+        return start;
+    }
+
+    void free(GlBufferSegment segment) {
+        int start = segment.getStart();
+        int length = segment.getLength();
+
+        // Join it with the free ranges around it, so that the arena doesn't fall apart into tiny pieces over time
+        Integer next = this.free.remove(start + length);
+
+        if (next != null) {
+            length += next;
+        }
+
+        Map.Entry<Integer, Integer> previous = this.free.lowerEntry(start);
+
+        if (previous != null && previous.getKey() + previous.getValue() == start) {
+            start = previous.getKey();
+            length += previous.getValue();
+            this.free.remove(start);
+        }
+
+        if (start + length == this.end) {
+            this.end = start;
+        } else {
+            this.free.put(start, length);
+        }
+
+        this.segments--;
     }
 
     public void delete() {
         try (CommandList commands = this.device.createCommandList()) {
-            commands.deleteBuffer(this.vertexBuffer);
+            commands.deleteBuffer(this.buffer);
         }
     }
 
     public boolean isEmpty() {
-        return this.allocCount <= 0;
+        return this.segments == 0;
+    }
+
+    public int getCapacity() {
+        return this.capacity;
     }
 
     public GlBuffer getBuffer() {
-        return this.vertexBuffer;
+        return this.buffer;
     }
 }

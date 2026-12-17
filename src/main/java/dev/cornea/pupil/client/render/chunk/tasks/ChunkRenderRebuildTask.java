@@ -8,6 +8,7 @@ import dev.cornea.pupil.client.render.chunk.data.ChunkMeshData;
 import dev.cornea.pupil.client.render.chunk.data.ChunkRenderBounds;
 import dev.cornea.pupil.client.render.chunk.data.ChunkRenderData;
 import dev.cornea.pupil.client.render.chunk.passes.BlockRenderPass;
+import dev.cornea.pupil.client.render.chunk.region.RenderRegion;
 import dev.cornea.pupil.client.render.pipeline.context.ChunkRenderCacheLocal;
 import dev.cornea.pupil.client.util.task.CancellationSource;
 import dev.cornea.pupil.client.world.WorldSlice;
@@ -123,8 +124,10 @@ public class ChunkRenderRebuildTask<T extends ChunkGraphicsState> extends ChunkR
             }
         }
 
+        int sectionIndex = RenderRegion.getSectionIndex(this.render.getChunkX(), this.render.getChunkY(), this.render.getChunkZ());
+
         for (BlockRenderPass pass : BlockRenderPass.VALUES) {
-            ChunkMeshData mesh = buffers.createMesh(pass);
+            ChunkMeshData mesh = buffers.createMesh(pass, sectionIndex);
 
             if (mesh != null) {
                 renderData.setMesh(pass, mesh);

@@ -2,14 +2,11 @@ package dev.cornea.pupil.client.gl.device;
 
 import dev.cornea.pupil.client.gl.tessellation.GlPrimitiveType;
 
-import java.nio.IntBuffer;
+import dev.cornea.pupil.client.render.chunk.region.DrawBatch;
 
 public interface DrawCommandList extends AutoCloseable {
-    void multiDrawArrays(IntBuffer first, IntBuffer count);
-
-    void multiDrawArraysIndirect(long pointer, int count, int stride);
-
-    void multiDrawElementsIndirect(long pointer, int count, int stride, int maxQuads);
+    /** @param multiDraw with one call for all parts, instead of one for each */
+    void drawQuads(DrawBatch batch, boolean multiDraw);
 
     void endTessellating();
 

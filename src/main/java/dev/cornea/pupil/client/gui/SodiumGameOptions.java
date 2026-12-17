@@ -5,7 +5,6 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import dev.cornea.pupil.client.SodiumClientMod;
 import dev.cornea.pupil.client.gui.options.TextProvider;
-import dev.cornea.pupil.client.render.chunk.backends.multidraw.MultidrawChunkRenderBackend;
 import net.minecraft.client.GraphicsStatus;
 import java.io.FileReader;
 import java.io.IOException;
@@ -27,17 +26,14 @@ public class SodiumGameOptions {
     }
 
     public static class AdvancedSettings {
-        public boolean useVertexArrayObjects = true;
         public boolean useChunkMultidraw = true;
 
         public boolean animateOnlyVisibleTextures = true;
         public boolean useEntityCulling = true;
         public boolean useParticleCulling = true;
         public boolean useFogOcclusion = true;
-        public boolean useCompactVertexFormat = true;
         public boolean useBlockFaceCulling = true;
         public boolean allowDirectMemoryAccess = true;
-        public boolean ignoreDriverBlacklist = false;
     }
 
     public static class QualitySettings {
