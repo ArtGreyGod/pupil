@@ -25,7 +25,7 @@ loom {
         m2Capture {
             client()
             source(sourceSets.m2Capture)
-            property("cornea.m2OutputDir", file("docs/evidence/m2").absolutePath)
+            property("cornea.m2OutputDir", file(providers.gradleProperty("captureOutput").getOrElse("docs/evidence/m2")).absolutePath)
             property("cornea.glErrorCheck", "true")
             programArg("--width")
             programArg("1280")
