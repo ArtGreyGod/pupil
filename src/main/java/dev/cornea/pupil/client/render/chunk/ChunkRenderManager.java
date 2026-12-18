@@ -436,7 +436,7 @@ public class ChunkRenderManager<T extends ChunkGraphicsState> implements ChunkSt
             if (!this.isChunkPrioritized(render)) {
                 this.builder.deferRebuild(render);
             } else {
-                futures.add(this.builder.scheduleRebuildTaskAsync(render));
+                futures.add(this.builder.scheduleRebuildTaskAsync(render, true));
             }
 
             this.dirty = true;
