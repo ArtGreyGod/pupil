@@ -33,6 +33,14 @@ Average FPS on a MacBook Pro (M4) at 2560x1440 pixels, without other mods. Not m
 **Macs with Apple Silicon:** in Prism, change the version of LWJGL 3 to **3.3.1** (Edit → Version), and use a Java 8 for ARM, such as
 [Azul Zulu](https://www.azul.com/downloads/?version=java-8-lts&os=macos&architecture=arm-64-bit&package=jdk).
 
+**Avoid chunk-generation stutters (Java garbage collection):** if you use **Java 8** in a launcher that leaves Java arguments empty (such as Prism Launcher), Java 8 defaults to its older Parallel garbage collector, which can cause noticeable 250–500 ms pauses while generating new chunks. You can fix this in either of two ways:
+
+- **Add G1GC flags** in your launcher's Java arguments (in Prism: **Edit → Settings → Java → Java arguments**):
+  ```text
+  -XX:+UseG1GC -XX:+UnlockExperimentalVMOptions -XX:G1NewSizePercent=20 -XX:G1ReservePercent=20 -XX:MaxGCPauseMillis=50 -XX:G1HeapRegionSize=32M
+  ```
+- **Or use a newer Java version** (Java 11 or newer, such as Java 17; in Prism, enable **Skip Java compatibility checks** under **Settings → Java** if prompted). Newer Java versions use G1GC by default and have significantly better garbage collection out of the box without needing custom flags.
+
 It needs OpenGL 4.1, which every graphics card of about the last ten years has. Nobody has played it on Windows yet.
 
 ## What it does
