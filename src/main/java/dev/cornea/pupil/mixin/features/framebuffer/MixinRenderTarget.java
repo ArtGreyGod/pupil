@@ -23,9 +23,15 @@ public class MixinRenderTarget {
     @Shadow
     public int viewHeight;
 
+    @Shadow
+    public int filterMode;
+
     /** Windows could have a format that doesn't allow copying. It's always the same one, so try it once. */
     @Unique
     private static Boolean canCopy;
+
+    @Unique
+    private boolean pupil$temporarilyLinear;
 
     /** Copies the finished picture to the window. Vanilla draws a rectangle with a texture instead. */
     @Inject(method = "_blitToScreen", at = @At("HEAD"), cancellable = true)
@@ -40,8 +46,9 @@ public class MixinRenderTarget {
             }
         }
 
+        boolean scaled = this.viewWidth != width || this.viewHeight != height;
         GlStateManager._glBindFramebuffer(GL30C.GL_READ_FRAMEBUFFER, this.frameBufferId);
-        GL30C.glBlitFramebuffer(0, 0, this.viewWidth, this.viewHeight, 0, 0, width, height, GL11C.GL_COLOR_BUFFER_BIT, GL11C.GL_NEAREST);
+        GL30C.glBlitFramebuffer(0, 0, this.viewWidth, this.viewHeight, 0, 0, width, height, GL11C.GL_COLOR_BUFFER_BIT, scaled ? GL11C.GL_LINEAR : GL11C.GL_NEAREST);
         GlStateManager._glBindFramebuffer(GL30C.GL_READ_FRAMEBUFFER, 0);
 
         if (canCopy == null) {
@@ -63,5 +70,25 @@ public class MixinRenderTarget {
         GlStateManager._enableTexture();
         GlStateManager._viewport(0, 0, width, height);
         ci.cancel();
+    }
+
+    /** Smoothly filters the color texture when vanilla _blitToScreen scales a custom render resolution (e.g. with shaders). */
+    @Inject(method = "_blitToScreen", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/pipeline/RenderTarget;bindRead()V", shift = At.Shift.AFTER))
+    private void pupil$useLinearWhenScaled(int width, int height, boolean opaque, CallbackInfo ci) {
+        this.pupil$temporarilyLinear = opaque && (this.viewWidth != width || this.viewHeight != height) && this.filterMode != GL11C.GL_LINEAR;
+
+        if (this.pupil$temporarilyLinear) {
+            GlStateManager._texParameter(GL11C.GL_TEXTURE_2D, GL11C.GL_TEXTURE_MIN_FILTER, GL11C.GL_LINEAR);
+            GlStateManager._texParameter(GL11C.GL_TEXTURE_2D, GL11C.GL_TEXTURE_MAG_FILTER, GL11C.GL_LINEAR);
+        }
+    }
+
+    @Inject(method = "_blitToScreen", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/pipeline/RenderTarget;unbindRead()V"))
+    private void pupil$restoreFilterMode(int width, int height, boolean opaque, CallbackInfo ci) {
+        if (this.pupil$temporarilyLinear) {
+            GlStateManager._texParameter(GL11C.GL_TEXTURE_2D, GL11C.GL_TEXTURE_MIN_FILTER, this.filterMode);
+            GlStateManager._texParameter(GL11C.GL_TEXTURE_2D, GL11C.GL_TEXTURE_MAG_FILTER, this.filterMode);
+            this.pupil$temporarilyLinear = false;
+        }
     }
 }

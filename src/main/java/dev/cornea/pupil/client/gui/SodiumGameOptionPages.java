@@ -81,8 +81,8 @@ public class SodiumGameOptionPages {
                 // Before "Fullscreen", so that changing both at once still sees the old window mode
                 .add(OptionImpl.createBuilder(int.class, vanillaOpts)
                         .setName("Resolution")
-                        .setTooltip("The size of the game window, or the screen resolution in fullscreen. Lower values improve frame rates. High-density " +
-                                "screens (such as Retina) draw more pixels than the number shown here.")
+                        .setTooltip("The render resolution, or the screen resolution in fullscreen. Lower values improve frame rates. In a filled or maximized " +
+                                "window, the game stays filling the screen while rendering at this resolution.")
                         .setControl(option -> new ListControl(option, resolutions.getNames()))
                         .setBinding((opts, value) -> resolutions.select(opts, value), resolutions::getSelected)
                         .setImpact(OptionImpact.HIGH)
