@@ -46,9 +46,10 @@ It needs OpenGL 4.1, which every graphics card of about the last ten years has. 
 ## What it does
 
 - **Terrain:** all visible chunks of an area are drawn with one call, with Sodium's faster chunk building and culling.
+- **Chunk loading & lighting:** batches lighting queue cleanup, budgets client-side lighting work per frame, and keeps nearby lighting rebuilds asynchronous so loading new chunks doesn't stall frames or block actions.
 - **Mobs, chests and signs:** drawn in batches instead of one by one, with the batched entity rendering of Iris.
 - **Glowing outlines:** Minecraft draws a second full-screen picture for them in every frame. Pupil only does it if something glows.
-- **Everything else:** small shaders made for what is being drawn, a faster sort for see-through things, and less garbage for Java.
+- **Everything else:** small shaders made for what is being drawn, a faster sort for see-through things, less garbage for Java, and a Resolution setting that also works while filling or maximizing the window.
 
 ## Speedrun F3
 
