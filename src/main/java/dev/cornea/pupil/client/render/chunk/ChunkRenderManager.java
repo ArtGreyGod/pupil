@@ -50,6 +50,12 @@ public class ChunkRenderManager<T extends ChunkGraphicsState> implements ChunkSt
     private static final double NEARBY_CHUNK_DISTANCE = Math.pow(48, 2.0);
 
     /**
+     * Maximum number of blocking important rebuilds to wait on in a single frame; any overflow runs asynchronously at
+     * high priority so a burst of nearby updates cannot stall the render thread.
+     */
+    private static final int MAX_BLOCKING_REBUILDS_PER_FRAME = 4;
+
+    /**
      * The minimum distance the culling plane can be from the player's camera. This helps to prevent mathematical
      * errors that occur when the fog distance is less than 8 blocks in width, such as when using a blindness potion.
      */
@@ -432,9 +438,9 @@ public class ChunkRenderManager<T extends ChunkGraphicsState> implements ChunkSt
         while (!this.importantRebuildQueue.isEmpty()) {
             ChunkRenderContainer<T> render = this.importantRebuildQueue.dequeue();
 
-            // Do not allow distant chunks to block rendering
-            if (!this.isChunkPrioritized(render)) {
-                this.builder.deferRebuild(render);
+            // Do not allow distant chunks or large bursts of updates to block rendering
+            if (!this.isChunkPrioritized(render) || futures.size() >= MAX_BLOCKING_REBUILDS_PER_FRAME) {
+                this.builder.deferRebuild(render, true);
             } else {
                 futures.add(this.builder.scheduleRebuildTaskAsync(render, true));
             }
@@ -446,7 +452,7 @@ public class ChunkRenderManager<T extends ChunkGraphicsState> implements ChunkSt
         while (submitted < budget && !this.rebuildQueue.isEmpty()) {
             ChunkRenderContainer<T> render = this.rebuildQueue.dequeue();
 
-            this.builder.deferRebuild(render);
+            this.builder.deferRebuild(render, this.isChunkPrioritized(render));
             submitted++;
         }
 
@@ -507,9 +513,6 @@ public class ChunkRenderManager<T extends ChunkGraphicsState> implements ChunkSt
         ChunkRenderContainer<T> render = this.getRender(x, y, z);
 
         if (render != null) {
-            // Nearby chunks are always rendered immediately
-            important = important || this.isChunkPrioritized(render);
-
             // Only enqueue chunks for updates if they aren't already enqueued for an update
             //
             // We should avoid rebuilding chunks that aren't visible by using data from the occlusion culler, however
