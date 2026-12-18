@@ -17,6 +17,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.BlockDestructionProgress;
+import net.minecraft.world.level.lighting.LevelLightEngine;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
@@ -149,6 +150,29 @@ public abstract class MixinWorldRenderer {
     @Overwrite
     private void setSectionDirty(int x, int y, int z, boolean important) {
         this.renderer.scheduleRebuildForChunk(x, y, z, important);
+    }
+
+    @Redirect(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/lighting/LevelLightEngine;runUpdates(IZZ)I"))
+    private int pupil$budgetClientLightUpdates(LevelLightEngine lightEngine, int maxUpdateCount, boolean doSkylight, boolean skipEdgeLightPropagation) {
+        if (!lightEngine.hasLightWork()) {
+            return maxUpdateCount;
+        }
+
+        // Spread bulk client-side lighting updates across frames instead of freezing for hundreds of ms on chunk loads.
+        long deadline = System.nanoTime() + 2_000_000L;
+        int remaining = maxUpdateCount;
+
+        while (lightEngine.hasLightWork()) {
+            int batch = Math.min(remaining, 256);
+            int leftover = lightEngine.runUpdates(batch, doSkylight, skipEdgeLightPropagation);
+            remaining -= (batch - leftover);
+
+            if (remaining <= 0 || System.nanoTime() >= deadline) {
+                break;
+            }
+        }
+
+        return remaining;
     }
 
     @Inject(method = "allChanged", at = @At("RETURN"))

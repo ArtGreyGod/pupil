@@ -230,7 +230,11 @@ public class ChunkBuilder<T extends ChunkGraphicsState> {
      * @param render The render to rebuild
      */
     public void deferRebuild(ChunkRenderContainer<T> render) {
-        this.scheduleRebuildTaskAsync(render, false)
+        this.deferRebuild(render, false);
+    }
+
+    public void deferRebuild(ChunkRenderContainer<T> render, boolean important) {
+        this.scheduleRebuildTaskAsync(render, important)
                 .thenAccept(this::enqueueUpload);
     }
 

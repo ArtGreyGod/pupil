@@ -32,6 +32,8 @@
     "features.chunk_rendering.MixinClientChunkManager",
     "features.chunk_rendering.MixinClientChunkManager$MixinClientChunkMap",
     "features.chunk_rendering.MixinClientWorld",
+    "features.chunk_rendering.MixinDynamicGraphMinFixedPoint",
+    "features.chunk_rendering.MixinLayerLightSectionStorage",
     "features.chunk_rendering.MixinPalettedContainer",
     "features.chunk_rendering.MixinWorldRenderer",
     "features.chunk_rendering.MixinPackedIntegerArray",

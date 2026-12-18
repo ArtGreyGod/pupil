@@ -120,7 +120,7 @@ public class ChunkRenderContainer<T extends ChunkGraphicsState> {
     public boolean scheduleRebuild(boolean important) {
         boolean changed = !this.needsRebuild || (!this.needsImportantRebuild && important);
 
-        this.needsImportantRebuild = important;
+        this.needsImportantRebuild |= important;
         this.needsRebuild = true;
 
         return changed;
