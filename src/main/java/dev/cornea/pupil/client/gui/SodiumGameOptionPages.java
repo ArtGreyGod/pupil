@@ -329,6 +329,21 @@ public class SodiumGameOptionPages {
                 )
                 .build());
 
+        groups.add(OptionGroup.createBuilder()
+                .add(OptionImpl.createBuilder(boolean.class, sodiumOpts)
+                        .setName("Speedrun F3")
+                        // Measured on an M4 at 2560x1440 pixels: 3 to 17%, with the pie chart 8 to 13%, or 53% with 240 mobs
+                        .setTooltip("If enabled, the E and C numbers and the pie chart on the F3 screen are like in Minecraft without mods.\n" +
+                                "\nF3 closed - Same FPS" +
+                                "\nF3 open - About 5 to 15% less FPS" +
+                                "\nPie chart and many mobs - About half the FPS")
+                        .setControl(TickBoxControl::new)
+                        .setImpact(OptionImpact.VARIES)
+                        .setBinding((opts, value) -> opts.advanced.speedrunF3 = value, opts -> opts.advanced.speedrunF3)
+                        .build()
+                )
+                .build());
+
         return new OptionPage("Performance", Theme.PERFORMANCE, ImmutableList.copyOf(groups));
     }
 }

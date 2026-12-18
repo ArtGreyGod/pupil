@@ -59,6 +59,13 @@ public class ChunkBuilder<T extends ChunkGraphicsState> {
         this.limitThreads = getOptimalThreadCount();
     }
 
+    /** Waiting to be built, waiting for the upload, and threads without work. Same format as ChunkRenderDispatcher.getStats. */
+    public String getStats() {
+        int waiting = this.buildQueue.size();
+
+        return String.format("pC: %03d, pU: %02d, aB: %02d", waiting, this.uploadQueue.size(), Math.max(0, this.threads.size() - waiting));
+    }
+
     /**
      * Returns the remaining number of build tasks which should be scheduled this frame. If an attempt is made to
      * spawn more tasks than the budget allows, it will block until resources become available.

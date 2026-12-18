@@ -2,6 +2,7 @@ package dev.cornea.pupil.mixin.features.debug;
 
 import com.google.common.collect.Lists;
 import dev.cornea.pupil.client.SodiumClientMod;
+import dev.cornea.pupil.client.SpeedrunF3;
 import dev.cornea.pupil.client.render.SodiumWorldRenderer;
 import dev.cornea.pupil.client.render.chunk.ChunkRenderBackend;
 import net.minecraft.ChatFormatting;
@@ -25,6 +26,13 @@ public abstract class MixinDebugHud {
     @Redirect(method = "getSystemInformation", at = @At(value = "INVOKE", target = "Lcom/google/common/collect/Lists;newArrayList([Ljava/lang/Object;)Ljava/util/ArrayList;", remap = false))
     private ArrayList<String> redirectRightTextEarly(Object[] elements) {
         ArrayList<String> strings = Lists.newArrayList((String[]) elements);
+
+        // Short, so that it doesn't push the other lines into the pie chart
+        if (SpeedrunF3.isDebugScreenOpen()) {
+            strings.add("Pupil " + getFormattedVersionText() + ChatFormatting.RESET + " with Speedrun F3");
+            return strings;
+        }
+
         strings.add("");
         strings.add("Pupil Renderer");
         strings.add(ChatFormatting.UNDERLINE + getFormattedVersionText());

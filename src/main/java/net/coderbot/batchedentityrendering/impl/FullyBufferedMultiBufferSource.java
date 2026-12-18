@@ -2,6 +2,7 @@ package net.coderbot.batchedentityrendering.impl;
 
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import dev.cornea.pupil.client.SpeedrunF3;
 import net.coderbot.batchedentityrendering.impl.ordering.GraphTranslucencyRenderOrderManager;
 import net.coderbot.batchedentityrendering.impl.ordering.RenderOrderManager;
 import net.minecraft.client.Minecraft;
@@ -101,7 +102,7 @@ public class FullyBufferedMultiBufferSource extends MultiBufferSource.BufferSour
 	public void readyUp() {
 		isReady = true;
 
-		ProfilerFiller profiler = Minecraft.getInstance().getProfiler();
+		ProfilerFiller profiler = SpeedrunF3.hideFromPieChart(Minecraft.getInstance().getProfiler());
 
 		profiler.push("collect");
 
@@ -125,7 +126,7 @@ public class FullyBufferedMultiBufferSource extends MultiBufferSource.BufferSour
 
 	@Override
 	public void endBatch() {
-		ProfilerFiller profiler = Minecraft.getInstance().getProfiler();
+		ProfilerFiller profiler = SpeedrunF3.hideFromPieChart(Minecraft.getInstance().getProfiler());
 
 		if (!isReady) readyUp();
 
@@ -152,7 +153,7 @@ public class FullyBufferedMultiBufferSource extends MultiBufferSource.BufferSour
 	}
 
 	public void endBatchWithType(TransparencyType transparencyType) {
-		ProfilerFiller profiler = Minecraft.getInstance().getProfiler();
+		ProfilerFiller profiler = SpeedrunF3.hideFromPieChart(Minecraft.getInstance().getProfiler());
 
 		if (!isReady) readyUp();
 

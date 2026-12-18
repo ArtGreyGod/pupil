@@ -10,6 +10,7 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayFIFOQueue;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectList;
 import dev.cornea.pupil.client.SodiumClientMod;
+import dev.cornea.pupil.client.SpeedrunF3;
 import dev.cornea.pupil.client.gl.device.CommandList;
 import dev.cornea.pupil.client.gl.device.RenderDevice;
 import dev.cornea.pupil.client.gl.compat.LegacyFogHelper;
@@ -129,7 +130,7 @@ public class ChunkRenderManager<T extends ChunkGraphicsState> implements ChunkSt
 
         this.useFogCulling = false;
 
-        if (SodiumClientMod.options().advanced.useFogOcclusion) {
+        if (SodiumClientMod.options().advanced.useFogOcclusion && !SpeedrunF3.isDebugScreenOpen()) {
             float dist = LegacyFogHelper.getFogCutoff() + FOG_PLANE_OFFSET;
 
             if (dist != 0.0f) {
@@ -475,6 +476,11 @@ public class ChunkRenderManager<T extends ChunkGraphicsState> implements ChunkSt
 
             this.loadChunk(ChunkPos.getX(pos), ChunkPos.getZ(pos));
         }
+    }
+
+    /** In the format of Minecraft. */
+    public String getBuilderStats() {
+        return this.builder.getStats();
     }
 
     public boolean isBuildComplete() {

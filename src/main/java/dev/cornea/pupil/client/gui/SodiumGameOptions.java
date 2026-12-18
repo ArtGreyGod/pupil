@@ -34,6 +34,7 @@ public class SodiumGameOptions {
         public boolean useFogOcclusion = true;
         public boolean useBlockFaceCulling = true;
         public boolean allowDirectMemoryAccess = true;
+        public boolean speedrunF3 = false;
     }
 
     public static class QualitySettings {
