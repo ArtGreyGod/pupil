@@ -42,6 +42,22 @@ It needs OpenGL 4.1, which every graphics card of about the last ten years has. 
 - **Glowing outlines:** Minecraft draws a second full-screen picture for them in every frame. Pupil only does it if something glows.
 - **Everything else:** small shaders made for what is being drawn, a faster sort for see-through things, and less garbage for Java.
 
+## Speedrun F3
+
+Pupil skips mobs behind walls and chunks behind the fog, so the `E:` and `C:` numbers on the F3 screen are lower than in Minecraft,
+and the pie chart has other parts. **Options → Video Settings → Performance → Speedrun F3** makes them like in Minecraft. It is off by
+default, and only does something while F3 is open.
+
+| | FPS with it, compared with it off |
+| --- | --- |
+| F3 closed | the same |
+| F3 open | about 5 to 15% less |
+| Pie chart open | about 10% less, with 240 mobs in view about half |
+
+This is for practice. **Pupil and Cornea are not on the [list of allowed mods](https://mc.sr/mods/) for leaderboard runs.**
+
+## Problems
+
 If something looks wrong, single parts can be turned off in `config/pupil-mixins.properties`, for example with
 `mixin.features.framebuffer=false`.
 
