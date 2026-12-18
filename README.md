@@ -1,14 +1,49 @@
 # Pupil
 
-A backport of [Sodium](https://github.com/CaffeineMC/sodium) 0.2.0 to **Minecraft 1.16.1** on Fabric, running on an OpenGL 4.1
-core context. It is part of [Cornea](https://github.com/ArtGreyGod/cornea), which adds shader packs.
+Makes **Minecraft 1.16.1** on Fabric faster, on both Windows and macOS (Apple Silicon). Use it alone, or with
+[Cornea](https://github.com/ArtGreyGod/cornea), which adds shader packs and already contains Pupil. It started as a backport of
+[Sodium](https://github.com/CaffeineMC/sodium) 0.2.0.
 
 ![Settings](https://raw.githubusercontent.com/ArtGreyGod/cornea/main/docs/evidence/m5/general.jpg)
 
 > Pupil is **not affiliated with or endorsed by CaffeineMC or IrisShaders**. Please don't report problems with it to them.
 
-Differences from Sodium 0.2.0: it works on macOS with Apple Silicon, the settings are redesigned, and there is a Resolution
-option. It is included in the [downloads of Cornea](https://github.com/ArtGreyGod/cornea/releases).
+## Speed
+
+Average FPS on a MacBook Pro (M4) at 2560x1440 pixels, without other mods. Not measured on Windows yet.
+
+| | Minecraft | With Pupil |
+| --- | --- | --- |
+| Standing | 255 | 525 |
+| Turning around | 256 | 485 |
+| Flying | 282 | 598 |
+| 240 mobs | 124 | 535 |
+| 240 chests, signs, banners, ... | 225 | 640 |
+| Campfires and particles | 296 | 642 |
+
+[How this was measured](https://github.com/ArtGreyGod/cornea/blob/main/docs/evidence/0.2.0/README.md).
+
+## Installing
+
+1. Make an instance with Minecraft **1.16.1** and **Fabric**, for example in [Prism Launcher](https://prismlauncher.org).
+2. Put the Pupil jar into its `mods` folder. Nothing else is needed. With Cornea 0.2.0 or newer, you don't need a separate Pupil.
+   It doesn't work together with Sodium, OptiFine or Cornea 0.1.0.
+3. The settings are in **Options → Video Settings**.
+
+**Macs with Apple Silicon:** in Prism, change the version of LWJGL 3 to **3.3.1** (Edit → Version), and use a Java 8 for ARM, such as
+[Azul Zulu](https://www.azul.com/downloads/?version=java-8-lts&os=macos&architecture=arm-64-bit&package=jdk).
+
+It needs OpenGL 4.1, which every graphics card of about the last ten years has. Nobody has played it on Windows yet.
+
+## What it does
+
+- **Terrain:** all visible chunks of an area are drawn with one call, with Sodium's faster chunk building and culling.
+- **Mobs, chests and signs:** drawn in batches instead of one by one, with the batched entity rendering of Iris.
+- **Glowing outlines:** Minecraft draws a second full-screen picture for them in every frame. Pupil only does it if something glows.
+- **Everything else:** small shaders made for what is being drawn, a faster sort for see-through things, and less garbage for Java.
+
+If something looks wrong, single parts can be turned off in `config/pupil-mixins.properties`, for example with
+`mixin.features.framebuffer=false`.
 
 ## Building
 
