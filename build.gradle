@@ -92,6 +92,9 @@ dependencies {
         modImplementation "dev.cornea:cornea-glcore:${project.cornea_glcore_version}"
     }
 
+    // So that Pupil also works without Cornea. If Cornea is there, the loader takes only one of them.
+    include "dev.cornea:cornea-glcore:${project.cornea_glcore_version}"
+
     testImplementation 'org.junit.jupiter:junit-jupiter:5.9.2'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.9.2'
 

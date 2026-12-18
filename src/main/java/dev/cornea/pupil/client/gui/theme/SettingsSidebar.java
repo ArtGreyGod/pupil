@@ -3,6 +3,8 @@
  */
 package dev.cornea.pupil.client.gui.theme;
 
+import dev.cornea.pupil.client.SodiumClientMod;
+
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -20,7 +22,8 @@ public class SettingsSidebar {
     private static final int TAB_SPACING = 22;
 
     private static String brand = "Pupil";
-    private static String version = "";
+    /** Null for the version of Pupil. */
+    private static String version;
 
     private final List<Tab> tabs = new ArrayList<>();
 
@@ -39,6 +42,8 @@ public class SettingsSidebar {
 
         Theme.rect(matrices, 0, 0, WIDTH, height, Theme.PANEL);
         font.drawShadow(matrices, brand, 8, 10, Theme.TEXT);
+
+        String version = SettingsSidebar.version != null ? SettingsSidebar.version : SodiumClientMod.getVersion().split("\\+")[0];
         font.drawShadow(matrices, version, WIDTH - 8 - font.width(version), 10, 0xFF6E6E7D);
 
         double segment = (WIDTH - 16) / (double) this.tabs.size();

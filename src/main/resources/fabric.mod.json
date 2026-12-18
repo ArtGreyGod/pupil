@@ -3,7 +3,7 @@
   "id": "pupil",
   "version": "${version}",
   "name": "Pupil",
-  "description": "Minecraft 1.16.1 backport of Sodium 0.2.0 (by CaffeineMC) running on OpenGL 4.1 Core via Cornea GLCore.",
+  "description": "Makes Minecraft 1.16.1 faster, on Windows and macOS. Based on Sodium 0.2.0 by CaffeineMC. Use it alone, or with Cornea for shader packs.",
   "authors": [
     "CaffeineMC (upstream Sodium 0.2.0)",
     "Cornea Contributors"
@@ -28,9 +28,10 @@
     "fabricloader": ">=0.16.0",
     "minecraft": "1.16.1",
     "java": ">=8",
-    "cornea-glcore": "*"
+    "cornea-glcore": ">=0.2.0"
   },
   "breaks": {
+    "cornea": "<0.2.0",
     "sodium": "*",
     "optifabric": "*",
     "canvas": "*"
