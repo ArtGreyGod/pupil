@@ -96,10 +96,53 @@ public final class ScreenResolutions {
                 window.windowedWidth = size.width;
                 window.windowedHeight = size.height;
             }
-        } else if (size != null) {
-            GLFW.glfwSetWindowSize(window.getWindow(), size.width, size.height);
-            center(window, size);
+        } else {
+            // Keep a filled or maximized window filling the screen, and don't try to grow a window past the work area.
+            if (size != null && !isFillingScreen(window) && fitsInWorkArea(window, size)) {
+                GLFW.glfwSetWindowSize(window.getWindow(), size.width, size.height);
+                center(window, size);
+            }
+
+            if ((Object) window instanceof WindowResolutionExt) {
+                ((WindowResolutionExt) (Object) window).pupil$updateRenderResolution();
+            }
         }
+    }
+
+    private static boolean isFillingScreen(Window window) {
+        if (GLFW.glfwGetWindowAttrib(window.getWindow(), GLFW.GLFW_MAXIMIZED) == GLFW.GLFW_TRUE) {
+            return true;
+        }
+
+        Monitor monitor = window.findBestMonitor();
+        if (monitor == null) {
+            return false;
+        }
+
+        int[] wx = new int[1], wy = new int[1], ww = new int[1], wh = new int[1];
+        GLFW.glfwGetMonitorWorkarea(monitor.getMonitor(), wx, wy, ww, wh);
+        int[] left = new int[1], top = new int[1], right = new int[1], bottom = new int[1];
+        GLFW.glfwGetWindowFrameSize(window.getWindow(), left, top, right, bottom);
+
+        int outerWidth = window.getScreenWidth() + left[0] + right[0];
+        int outerHeight = window.getScreenHeight() + top[0] + bottom[0];
+
+        // macOS "Window -> Fill" and tiling resize the outer window frame to the work area without setting GLFW_MAXIMIZED.
+        return ww[0] > 0 && wh[0] > 0
+                && outerWidth >= ww[0] - 16
+                && outerHeight >= wh[0] - 16;
+    }
+
+    private static boolean fitsInWorkArea(Window window, Size size) {
+        Monitor monitor = window.findBestMonitor();
+        if (monitor == null) {
+            return true;
+        }
+
+        int[] wx = new int[1], wy = new int[1], ww = new int[1], wh = new int[1];
+        GLFW.glfwGetMonitorWorkarea(monitor.getMonitor(), wx, wy, ww, wh);
+
+        return ww[0] <= 0 || wh[0] <= 0 || (size.width <= ww[0] && size.height <= wh[0]);
     }
 
     private static Optional<VideoMode> findVideoMode(Window window, Size size) {
