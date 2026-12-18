@@ -164,13 +164,21 @@ public class ChunkBuilder<T extends ChunkGraphicsState> {
     }
 
     public CompletableFuture<ChunkBuildResult<T>> schedule(ChunkRenderBuildTask<T> task) {
+        return this.schedule(task, false);
+    }
+
+    public CompletableFuture<ChunkBuildResult<T>> schedule(ChunkRenderBuildTask<T> task, boolean important) {
         if (!this.running.get()) {
             throw new IllegalStateException("Executor is stopped");
         }
 
         WrappedTask<T> job = new WrappedTask<>(task);
 
-        this.buildQueue.add(job);
+        if (important) {
+            this.buildQueue.addFirst(job);
+        } else {
+            this.buildQueue.addLast(job);
+        }
 
         synchronized (this.jobNotifier) {
             this.jobNotifier.notify();
@@ -222,7 +230,7 @@ public class ChunkBuilder<T extends ChunkGraphicsState> {
      * @param render The render to rebuild
      */
     public void deferRebuild(ChunkRenderContainer<T> render) {
-        this.scheduleRebuildTaskAsync(render)
+        this.scheduleRebuildTaskAsync(render, false)
                 .thenAccept(this::enqueueUpload);
     }
 
@@ -241,7 +249,11 @@ public class ChunkBuilder<T extends ChunkGraphicsState> {
      * @param render The render to rebuild
      */
     public CompletableFuture<ChunkBuildResult<T>> scheduleRebuildTaskAsync(ChunkRenderContainer<T> render) {
-        return this.schedule(this.createRebuildTask(render));
+        return this.scheduleRebuildTaskAsync(render, false);
+    }
+
+    public CompletableFuture<ChunkBuildResult<T>> scheduleRebuildTaskAsync(ChunkRenderContainer<T> render, boolean important) {
+        return this.schedule(this.createRebuildTask(render), important);
     }
 
     /**
@@ -323,9 +335,12 @@ public class ChunkBuilder<T extends ChunkGraphicsState> {
 
             if (job == null) {
                 synchronized (ChunkBuilder.this.jobNotifier) {
-                    try {
-                        ChunkBuilder.this.jobNotifier.wait();
-                    } catch (InterruptedException ignored) {
+                    job = ChunkBuilder.this.buildQueue.poll();
+                    if (job == null && this.running.get()) {
+                        try {
+                            ChunkBuilder.this.jobNotifier.wait();
+                        } catch (InterruptedException ignored) {
+                        }
                     }
                 }
             }
