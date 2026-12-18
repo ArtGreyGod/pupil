@@ -6,6 +6,7 @@
   "description": "Makes Minecraft 1.16.1 faster, on Windows and macOS. Based on Sodium 0.2.0 by CaffeineMC. Use it alone, or with Cornea for shader packs.",
   "authors": [
     "CaffeineMC (upstream Sodium 0.2.0)",
+    "coderbot (batched entity rendering, from Iris)",
     "Cornea Contributors"
   ],
   "license": "LGPL-3.0-only",
@@ -22,7 +23,8 @@
   },
   "accessWidener": "pupil.accesswidener",
   "mixins": [
-    "pupil.mixins.json"
+    "pupil.mixins.json",
+    "pupil-batched-entity-rendering.mixins.json"
   ],
   "depends": {
     "fabricloader": ">=0.16.0",
@@ -33,6 +35,7 @@
   "breaks": {
     "cornea": "<0.2.0",
     "sodium": "*",
+    "batchedentityrendering": "*",
     "optifabric": "*",
     "canvas": "*"
   }

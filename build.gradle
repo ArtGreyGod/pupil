@@ -205,6 +205,9 @@ jar {
     from(["LICENSE", "COPYING", "NOTICE"]) {
         rename { "${it}_${archivesBase}" }
     }
+    from("THIRD_PARTY_LICENSES.md") {
+        rename { "THIRD_PARTY_LICENSES_${archivesBase}.md" }
+    }
 }
 
 publishing {

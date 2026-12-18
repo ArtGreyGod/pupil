@@ -17,4 +17,5 @@ Third-Party Credits
 
 - Iris by IrisShaders (LGPL-3.0)
   https://github.com/IrisShaders/Iris
-  Cornea is based on Iris by IrisShaders.
+  Cornea is based on Iris by IrisShaders. Pupil contains its batched entity
+  rendering by coderbot (net.coderbot.batchedentityrendering).
