@@ -1,5 +1,6 @@
 package net.coderbot.batchedentityrendering.mixin;
 
+import dev.cornea.pupil.client.SpeedrunF3;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Matrix4f;
 import net.coderbot.batchedentityrendering.impl.DrawCallTrackingRenderBuffers;
@@ -39,10 +40,27 @@ public class MixinLevelRenderer {
 	@Unique
 	private Groupable groupable;
 
+	@Unique
+	private boolean batching;
+
+	@Unique
+	private static void batchedentityrendering$startPart(String name) {
+		if (!SpeedrunF3.isPieChartOpen()) {
+			Minecraft.getInstance().getProfiler().popPush(name);
+		}
+	}
+
 	@Inject(method = "renderLevel", at = @At("HEAD"))
 	private void batchedentityrendering$beginLevelRender(PoseStack poseStack, float f, long l, boolean bl, Camera camera, GameRenderer gameRenderer, LightTexture lightTexture, Matrix4f matrix4f, CallbackInfo ci) {
 		if (renderBuffers instanceof DrawCallTrackingRenderBuffers) {
 			((DrawCallTrackingRenderBuffers) renderBuffers).resetDrawCounts();
+		}
+
+		// Draw everything right away, so that it counts for the right part of the pie chart
+		batching = BatchingSettings.isRequired() || !SpeedrunF3.isPieChartOpen();
+
+		if (!batching) {
+			return;
 		}
 
 		((RenderBuffersExt) renderBuffers).beginLevelRendering();
@@ -69,6 +87,10 @@ public class MixinLevelRenderer {
 
 	@Inject(method = "renderLevel", at = @At(value = "CONSTANT", args = "stringValue=translucent"), locals = LocalCapture.CAPTURE_FAILHARD)
 	private void batchedentityrendering$beginTranslucents(PoseStack poseStack, float f, long l, boolean bl, Camera camera, GameRenderer gameRenderer, LightTexture lightTexture, Matrix4f matrix4f, CallbackInfo ci) {
+		if (!batching) {
+			return;
+		}
+
 		MultiBufferSource.BufferSource source = renderBuffers.bufferSource();
 
 		if (source instanceof FullyBufferedMultiBufferSource) {
@@ -76,10 +98,10 @@ public class MixinLevelRenderer {
 		}
 
 		if (BatchingSettings.shouldSeparateDraws() && source instanceof FullyBufferedMultiBufferSource) {
-			Minecraft.getInstance().getProfiler().popPush("entity_draws_opaque");
+			batchedentityrendering$startPart("entity_draws_opaque");
 			((FullyBufferedMultiBufferSource) source).endBatchWithType(TransparencyType.OPAQUE);
 		} else {
-			Minecraft.getInstance().getProfiler().popPush("entity_draws");
+			batchedentityrendering$startPart("entity_draws");
 			source.endBatch();
 		}
 	}
@@ -93,7 +115,10 @@ public class MixinLevelRenderer {
 
 	@Inject(method = "renderLevel", at = @At("RETURN"))
 	private void batchedentityrendering$endLevelRender(PoseStack poseStack, float f, long l, boolean bl, Camera camera, GameRenderer gameRenderer, LightTexture lightTexture, Matrix4f matrix4f, CallbackInfo ci) {
-		((RenderBuffersExt) renderBuffers).endLevelRendering();
+		if (batching) {
+			((RenderBuffersExt) renderBuffers).endLevelRendering();
+		}
+
 		groupable = null;
 	}
 }

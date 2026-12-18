@@ -6,6 +6,7 @@ import java.util.function.BooleanSupplier;
 public class BatchingSettings {
 	private static BooleanSupplier separateDraws = () -> false;
 	private static BooleanSupplier debug = () -> false;
+	private static BooleanSupplier required = () -> false;
 
 	/** Whether opaque entities are drawn before translucent blocks, and the others after them. Shader packs need that. */
 	public static boolean shouldSeparateDraws() {
@@ -17,8 +18,14 @@ public class BatchingSettings {
 		return debug.getAsBoolean();
 	}
 
-	public static void set(BooleanSupplier separateDraws, BooleanSupplier debug) {
+	/** Whether something depends on the batching, so that it can't be paused. */
+	public static boolean isRequired() {
+		return required.getAsBoolean();
+	}
+
+	public static void set(BooleanSupplier separateDraws, BooleanSupplier debug, BooleanSupplier required) {
 		BatchingSettings.separateDraws = separateDraws;
 		BatchingSettings.debug = debug;
+		BatchingSettings.required = required;
 	}
 }

@@ -10,6 +10,7 @@ import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import dev.cornea.pupil.client.SodiumClientMod;
+import dev.cornea.pupil.client.SpeedrunF3;
 import dev.cornea.pupil.client.gl.compat.LegacyFogHelper;
 import dev.cornea.pupil.client.gl.device.RenderDevice;
 import dev.cornea.pupil.client.gui.SodiumGameOptions;
@@ -63,6 +64,7 @@ public class SodiumWorldRenderer implements ChunkStatusListener {
     private double lastCameraX, lastCameraY, lastCameraZ;
     private double lastCameraPitch, lastCameraYaw;
     private float lastFogCutoff;
+    private boolean lastSpeedrunF3;
 
     private boolean useEntityCulling;
 
@@ -177,14 +179,15 @@ public class SodiumWorldRenderer implements ChunkStatusListener {
     public void updateChunks(Camera camera, Frustum frustum, boolean hasForcedFrustum, int frame, boolean spectator) {
         this.frustum = frustum;
 
-        this.useEntityCulling = SodiumClientMod.options().advanced.useEntityCulling;
+        this.useEntityCulling = SodiumClientMod.options().advanced.useEntityCulling && !SpeedrunF3.isDebugScreenOpen();
 
         if (this.client.options.renderDistance != this.renderDistance) {
             this.reload();
         }
 
         ProfilerFiller profiler = this.client.getProfiler();
-        profiler.push("camera_setup");
+        boolean vanillaNames = SpeedrunF3.isPieChartOpen();
+        profiler.push(vanillaNames ? "camera" : "camera_setup");
 
         LocalPlayer player = this.client.player;
 
@@ -202,7 +205,8 @@ public class SodiumWorldRenderer implements ChunkStatusListener {
         // Chunks behind the fog are skipped. It can also go away while the player stands still, for example when the boss
         // bar of the dragon disappears after leaving the End.
         float fogCutoff = LegacyFogHelper.getFogCutoff();
-        dirty |= fogCutoff != this.lastFogCutoff;
+        boolean speedrunF3 = SpeedrunF3.isDebugScreenOpen();
+        dirty |= fogCutoff != this.lastFogCutoff || speedrunF3 != this.lastSpeedrunF3;
 
         if (dirty) {
             this.chunkRenderManager.markDirty();
@@ -214,18 +218,19 @@ public class SodiumWorldRenderer implements ChunkStatusListener {
         this.lastCameraPitch = pitch;
         this.lastCameraYaw = yaw;
         this.lastFogCutoff = fogCutoff;
+        this.lastSpeedrunF3 = speedrunF3;
 
-        profiler.popPush("chunk_update");
+        profiler.popPush(vanillaNames ? "rebuildNear" : "chunk_update");
 
         this.chunkRenderManager.updateChunks();
 
         if (!hasForcedFrustum && this.chunkRenderManager.isDirty()) {
-            profiler.popPush("chunk_graph_rebuild");
+            profiler.popPush(vanillaNames ? "iteration" : "chunk_graph_rebuild");
 
             this.chunkRenderManager.update(camera, (FrustumExtended) frustum, frame, spectator);
         }
 
-        profiler.popPush("visible_chunk_tick");
+        profiler.popPush(vanillaNames ? "cull" : "visible_chunk_tick");
 
         this.chunkRenderManager.tickVisibleRenders();
 
@@ -393,6 +398,13 @@ public class SodiumWorldRenderer implements ChunkStatusListener {
     }
 
     public String getChunksDebugString() {
+        if (SpeedrunF3.isDebugScreenOpen()) {
+            int diameter = this.renderDistance * 2 + 1;
+
+            return String.format("C: %d/%d %sD: %d, %s", this.chunkRenderManager.getVisibleChunkCount(), diameter * diameter * 16,
+                    this.client.smartCull ? "(s) " : "", this.renderDistance, this.chunkRenderManager.getBuilderStats());
+        }
+
         // C: visible/total
         // TODO: add dirty and queued counts
         return String.format("C: %s/%s", this.chunkRenderManager.getVisibleChunkCount(), this.chunkRenderManager.getTotalSections());
