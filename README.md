@@ -41,7 +41,7 @@ Average FPS on a MacBook Pro (M4) at 2560x1440 pixels, without other mods. Not m
   ```
 - **Or use a newer Java version** (Java 11 or newer, such as Java 17; in Prism, enable **Skip Java compatibility checks** under **Settings → Java** if prompted). Newer Java versions use G1GC by default and have significantly better garbage collection out of the box without needing custom flags.
 
-It needs OpenGL 4.1, which every graphics card of about the last ten years has. Nobody has played it on Windows yet.
+**Same download for macOS and Windows:** `cornea-glcore` is bundled inside Pupil and used on both systems. It requires a graphics card supporting **OpenGL 4.1 or newer** (macOS uses OpenGL 4.1 Core; Windows and Linux automatically use up to OpenGL 4.6 Core). Nobody has played it on Windows yet.
 
 ## What it does
 
