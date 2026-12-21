@@ -127,11 +127,18 @@ public class ChunkBuilder<T extends ChunkGraphicsState> {
         }
 
         // Wait for every remaining thread to terminate
+        boolean interrupted = false;
         for (Thread thread : this.threads) {
-            try {
-                thread.join();
-            } catch (InterruptedException ignored) {
+            while (thread.isAlive()) {
+                try {
+                    thread.join();
+                } catch (InterruptedException e) {
+                    interrupted = true;
+                }
             }
+        }
+        if (interrupted) {
+            Thread.currentThread().interrupt();
         }
 
         this.threads.clear();
@@ -141,6 +148,7 @@ public class ChunkBuilder<T extends ChunkGraphicsState> {
 
         for (WrappedTask<?> job : this.buildQueue) {
             job.future.cancel(true);
+            job.task.releaseResources();
         }
 
         this.buildQueue.clear();
@@ -302,7 +310,11 @@ public class ChunkBuilder<T extends ChunkGraphicsState> {
                 WrappedTask<T> job = this.getNextJob();
 
                 // If the job is null or no longer valid, keep searching for a task
-                if (job == null || job.isCancelled()) {
+                if (job == null) {
+                    continue;
+                }
+                if (job.isCancelled()) {
+                    job.task.releaseResources();
                     continue;
                 }
 
