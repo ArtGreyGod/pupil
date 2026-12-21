@@ -40,6 +40,7 @@ public class GlShader extends GlObject {
         int result = GL20C.glGetShaderi(handle, GL20C.GL_COMPILE_STATUS);
 
         if (result != GL20C.GL_TRUE) {
+            GL20C.glDeleteShader(handle);
             throw new RuntimeException("Shader compilation failed, see log for details");
         }
 

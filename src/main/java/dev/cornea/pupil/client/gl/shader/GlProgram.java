@@ -90,21 +90,26 @@ public abstract class GlProgram extends GlObject {
          * @return An instantiated shader container as provided by the factory
          */
         public <P extends GlProgram> P build(ProgramFactory<P> factory) {
-            GL20C.glLinkProgram(this.program);
+            try {
+                GL20C.glLinkProgram(this.program);
 
-            String log = GL20C.glGetProgramInfoLog(this.program);
+                String log = GL20C.glGetProgramInfoLog(this.program);
 
-            if (!log.isEmpty()) {
-                LOGGER.warn("Program link log for " + this.name + ": " + log);
+                if (!log.isEmpty()) {
+                    LOGGER.warn("Program link log for " + this.name + ": " + log);
+                }
+
+                int result = GL20C.glGetProgrami(this.program, GL20C.GL_LINK_STATUS);
+
+                if (result != GL20C.GL_TRUE) {
+                    throw new RuntimeException("Shader program linking failed, see log for details");
+                }
+
+                return factory.create(this.name, this.program);
+            } catch (RuntimeException | Error failure) {
+                GL20C.glDeleteProgram(this.program);
+                throw failure;
             }
-
-            int result = GL20C.glGetProgrami(this.program, GL20C.GL_LINK_STATUS);
-
-            if (result != GL20C.GL_TRUE) {
-                throw new RuntimeException("Shader program linking failed, see log for details");
-            }
-
-            return factory.create(this.name, this.program);
         }
 
         public Builder bindAttribute(String name, ShaderBindingPoint binding) {

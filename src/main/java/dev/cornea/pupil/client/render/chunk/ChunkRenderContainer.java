@@ -25,8 +25,7 @@ public class ChunkRenderContainer<T extends ChunkGraphicsState> {
     private final ChunkRenderColumn<T> column;
 
     private ChunkRenderData data = ChunkRenderData.ABSENT;
-    private long rebuildGeneration;
-    private CompletableFuture<?> rebuildTask;
+    private final RebuildState rebuild = new RebuildState();
 
     private boolean needsRebuild;
     private boolean needsImportantRebuild;
@@ -54,19 +53,42 @@ public class ChunkRenderContainer<T extends ChunkGraphicsState> {
         this.needsRebuild = false;
         this.needsImportantRebuild = false;
 
-        this.rebuildGeneration++;
-        if (this.rebuildTask != null) {
-            this.rebuildTask.cancel(false);
-            this.rebuildTask = null;
-        }
+        this.rebuild.cancel();
     }
 
     public void setRebuildTask(CompletableFuture<?> task) {
-        this.rebuildTask = task;
+        this.rebuild.task = task;
     }
 
     public long getRebuildGeneration() {
-        return this.rebuildGeneration;
+        return this.rebuild.generation;
+    }
+
+    public boolean acceptUpload(long generation) {
+        return this.rebuild.acceptUpload(generation);
+    }
+
+    // Only the render thread changes this state. A completed future may already have
+    // queued its upload when a replacement is scheduled, so cancellation alone is insufficient.
+    static final class RebuildState {
+        long generation;
+        CompletableFuture<?> task;
+
+        void cancel() {
+            this.generation++;
+            if (this.task != null) {
+                this.task.cancel(false);
+                this.task = null;
+            }
+        }
+
+        boolean acceptUpload(long generation) {
+            if (generation != this.generation) {
+                return false;
+            }
+            this.task = null;
+            return true;
+        }
     }
 
     public ChunkRenderData getData() {
