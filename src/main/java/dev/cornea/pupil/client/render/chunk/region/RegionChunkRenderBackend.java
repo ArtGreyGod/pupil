@@ -80,6 +80,9 @@ public class RegionChunkRenderBackend extends ChunkRenderShaderBackend<RegionGra
         while (queue.hasNext()) {
             ChunkBuildResult<RegionGraphicsState> result = queue.next();
             ChunkRenderContainer<RegionGraphicsState> render = result.render;
+            if (result.generation != render.getRebuildGeneration()) {
+                continue;
+            }
             ChunkRenderData data = result.data;
 
             for (BlockRenderPass pass : BlockRenderPass.VALUES) {
