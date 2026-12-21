@@ -43,10 +43,10 @@ public abstract class ChunkRenderShaderBackend<T extends ChunkGraphicsState>
         GlShader vertShader = ShaderLoader.loadShader(device, ShaderType.VERTEX,
                 new ResourceLocation("pupil", "chunk.v.glsl"), defines);
 
-        GlShader fragShader = ShaderLoader.loadShader(device, ShaderType.FRAGMENT,
-                new ResourceLocation("pupil", "chunk.f.glsl"), defines);
-
+        GlShader fragShader = null;
         try {
+            fragShader = ShaderLoader.loadShader(device, ShaderType.FRAGMENT,
+                    new ResourceLocation("pupil", "chunk.f.glsl"), defines);
             return GlProgram.builder(new ResourceLocation("pupil", "chunk_shader"))
                     .attachShader(vertShader)
                     .attachShader(fragShader)
@@ -57,7 +57,9 @@ public abstract class ChunkRenderShaderBackend<T extends ChunkGraphicsState>
                     .build((program, name) -> new ChunkProgram(device, program, name, fogMode.getFactory()));
         } finally {
             vertShader.delete();
-            fragShader.delete();
+            if (fragShader != null) {
+                fragShader.delete();
+            }
         }
     }
 

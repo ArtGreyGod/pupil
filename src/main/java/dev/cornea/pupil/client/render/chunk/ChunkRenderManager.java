@@ -437,6 +437,10 @@ public class ChunkRenderManager<T extends ChunkGraphicsState> implements ChunkSt
 
         while (!this.importantRebuildQueue.isEmpty()) {
             ChunkRenderContainer<T> render = this.importantRebuildQueue.dequeue();
+            // A priority upgrade can leave an older entry in the normal queue.
+            if (!render.needsRebuild()) {
+                continue;
+            }
 
             // Do not allow distant chunks or large bursts of updates to block rendering
             if (!this.isChunkPrioritized(render) || futures.size() >= MAX_BLOCKING_REBUILDS_PER_FRAME) {
@@ -451,6 +455,10 @@ public class ChunkRenderManager<T extends ChunkGraphicsState> implements ChunkSt
 
         while (submitted < budget && !this.rebuildQueue.isEmpty()) {
             ChunkRenderContainer<T> render = this.rebuildQueue.dequeue();
+            // A priority upgrade can leave an older entry in the normal queue.
+            if (!render.needsRebuild()) {
+                continue;
+            }
 
             this.builder.deferRebuild(render, this.isChunkPrioritized(render));
             submitted++;
