@@ -36,7 +36,7 @@ public class PositionTextureQuadVertexType implements BlittableVertexType<QuadVe
         return this;
     }
 
-    private static class Unsafe extends VertexBufferWriterUnsafe implements QuadVertexSink {
+    public static final class Unsafe extends VertexBufferWriterUnsafe implements QuadVertexSink {
         Unsafe(VertexBufferView buffer) {
             super(buffer, INSTANCE);
         }

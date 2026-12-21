@@ -46,6 +46,7 @@ public class RegionChunkRenderBackend extends ChunkRenderShaderBackend<RegionGra
     private final RenderDevice device;
 
     private int lastDrawCalls;
+    private int frameNumber;
 
     public RegionChunkRenderBackend(RenderDevice device, ChunkVertexType vertexType) {
         super(vertexType);
@@ -66,11 +67,15 @@ public class RegionChunkRenderBackend extends ChunkRenderShaderBackend<RegionGra
         RenderRegion region = this.regions.get(key);
 
         if (region == null) {
-            region = new RenderRegion(this.device, x, y, z);
+            region = new RenderRegion(this.device, x, y, z, this::getFrameNumber);
             this.regions.put(key, region);
         }
 
         return region;
+    }
+
+    private int getFrameNumber() {
+        return this.frameNumber;
     }
 
     @Override
@@ -104,11 +109,12 @@ public class RegionChunkRenderBackend extends ChunkRenderShaderBackend<RegionGra
                 RenderRegion region = this.getOrCreateRegion(render);
 
                 // Through another buffer, because writing to one that is being drawn from makes drivers wait
+                region.getArena().flushDeferred(this.frameNumber);
                 commands.uploadData(this.uploadBuffer, vertices);
                 GlBufferSegment segment = region.getArena().upload(commands, this.uploadBuffer, vertices.buffer.limit());
+                uploaded = true;
 
                 render.setGraphicsState(pass, new RegionGraphicsState(render, region, segment, mesh, this.vertexFormat.getStride()));
-                uploaded = true;
             }
 
             render.setData(data);
@@ -121,6 +127,10 @@ public class RegionChunkRenderBackend extends ChunkRenderShaderBackend<RegionGra
 
     @Override
     public void render(CommandList commands, ChunkRenderListIterator<RegionGraphicsState> sections, ChunkCameraContext camera, boolean translucent) {
+        if (!translucent) {
+            this.frameNumber++;
+        }
+
         while (sections.hasNext()) {
             RegionGraphicsState section = sections.getGraphicsState();
             RenderRegion region = section.getRegion();
@@ -145,24 +155,30 @@ public class RegionChunkRenderBackend extends ChunkRenderShaderBackend<RegionGra
 
         boolean multiDraw = SodiumClientMod.options().advanced.useChunkMultidraw;
 
-        for (RenderRegion region : this.visibleRegions) {
-            GlTessellation tessellation = region.getTessellation();
+        DrawCommandList drawCommands = null;
+        try {
+            for (RenderRegion region : this.visibleRegions) {
+                GlTessellation tessellation = region.getTessellation();
 
-            if (tessellation == null) {
-                tessellation = this.createTessellation(commands, region);
-                region.setTessellation(commands, tessellation);
-            }
+                if (tessellation == null) {
+                    tessellation = this.createTessellation(commands, region);
+                    region.setTessellation(commands, tessellation);
+                }
 
-            this.activeProgram.setRegionOffset(
-                    camera.getChunkModelOffset(region.getOriginX(), camera.blockOriginX, camera.originX),
-                    camera.getChunkModelOffset(region.getOriginY(), camera.blockOriginY, camera.originY),
-                    camera.getChunkModelOffset(region.getOriginZ(), camera.blockOriginZ, camera.originZ));
+                this.activeProgram.setRegionOffset(
+                        camera.getChunkModelOffset(region.getOriginX(), camera.blockOriginX, camera.originX),
+                        camera.getChunkModelOffset(region.getOriginY(), camera.blockOriginY, camera.originY),
+                        camera.getChunkModelOffset(region.getOriginZ(), camera.blockOriginZ, camera.originZ));
 
-            try (DrawCommandList drawCommands = commands.beginTessellating(tessellation)) {
+                drawCommands = commands.beginTessellating(tessellation);
                 drawCommands.drawQuads(region.getBatch(), multiDraw);
-            }
 
-            region.getBatch().clear();
+                region.getBatch().clear();
+            }
+        } finally {
+            if (drawCommands != null) {
+                drawCommands.close();
+            }
         }
 
         this.lastDrawCalls = this.visibleRegions.size();
@@ -187,6 +203,7 @@ public class RegionChunkRenderBackend extends ChunkRenderShaderBackend<RegionGra
 
         while (iterator.hasNext()) {
             RenderRegion region = iterator.next();
+            region.getArena().flushDeferred(this.frameNumber);
 
             if (region.getArena().isEmpty()) {
                 region.delete(commands);

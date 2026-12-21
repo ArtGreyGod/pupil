@@ -160,6 +160,11 @@ public class MapDigraph<V> implements Digraph<V> {
 		vertexMap = vertexMapFactory.create();
 	}
 
+	public void clear() {
+		vertexMap.clear();
+		edgeCount = 0;
+	}
+
 	@Override
 	public boolean add(V vertex) {
 		if (!vertexMap.containsKey(vertex)) {

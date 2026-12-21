@@ -41,17 +41,17 @@ void main() {
     // Block texture sample
     vec4 sampleBlockTex = texture(u_BlockTex, v_TexCoord);
 
+#ifdef USE_ALPHA_TEST
+    if (sampleBlockTex.a * v_Color.a <= u_AlphaCutoff) {
+        discard;
+    }
+#endif
+
     // Light map texture sample
     vec4 sampleLightTex = texture(u_LightTex, v_LightCoord);
 
     // Blend the colors from both textures and the vertex itself
     vec4 diffuseColor = sampleBlockTex * sampleLightTex * v_Color;
-
-#ifdef USE_ALPHA_TEST
-    if (diffuseColor.a <= u_AlphaCutoff) {
-        discard;
-    }
-#endif
 
 #ifdef USE_FOG
     float fogFactor = clamp(getFogFactor(), 0.0, 1.0);

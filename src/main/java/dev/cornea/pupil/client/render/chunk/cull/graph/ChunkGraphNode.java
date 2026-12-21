@@ -33,6 +33,10 @@ public class ChunkGraphNode {
         return this.nodes[dir.ordinal()];
     }
 
+    public ChunkGraphNode getConnectedNode(int dir) {
+        return this.nodes[dir];
+    }
+
     public void setLastVisibleFrame(int frame) {
         this.lastVisibleFrame = frame;
     }
@@ -79,12 +83,24 @@ public class ChunkGraphNode {
         return ((this.visibilityData & (1L << ((from.ordinal() << 3) + to.ordinal()))) != 0L);
     }
 
+    public boolean isVisibleThrough(int from, int to) {
+        return ((this.visibilityData & (1L << ((from << 3) + to))) != 0L);
+    }
+
     public void setCullingState(byte parent, Direction dir) {
         this.cullingState = (byte) (parent | (1 << dir.ordinal()));
     }
 
+    public void setCullingState(byte parent, int dir) {
+        this.cullingState = (byte) (parent | (1 << dir));
+    }
+
     public boolean canCull(Direction dir) {
         return (this.cullingState & 1 << dir.ordinal()) != 0;
+    }
+
+    public boolean canCull(int dir) {
+        return (this.cullingState & (1 << dir)) != 0;
     }
 
     public byte getCullingState() {

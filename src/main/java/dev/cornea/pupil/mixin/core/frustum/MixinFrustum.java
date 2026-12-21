@@ -14,18 +14,24 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class MixinFrustum implements FrustumExtended {
     private float xF, yF, zF;
 
-    private float nxX, nxY, nxZ, nxW;
-    private float pxX, pxY, pxZ, pxW;
-    private float nyX, nyY, nyZ, nyW;
-    private float pyX, pyY, pyZ, pyW;
-    private float nzX, nzY, nzZ, nzW;
-    private float pzX, pzY, pzZ, pzW;
+    private float nxX, nxY, nxZ, nxW, nxWs;
+    private float pxX, pxY, pxZ, pxW, pxWs;
+    private float nyX, nyY, nyZ, nyW, nyWs;
+    private float pyX, pyY, pyZ, pyW, pyWs;
+    private float nzX, nzY, nzZ, nzW, nzWs;
+    private float pzX, pzY, pzZ, pzW, pzWs;
 
     @Inject(method = "prepare", at = @At("HEAD"))
     private void prePositionUpdate(double cameraX, double cameraY, double cameraZ, CallbackInfo ci) {
         this.xF = (float) cameraX;
         this.yF = (float) cameraY;
         this.zF = (float) cameraZ;
+        this.nxWs = (this.nxX * this.xF + this.nxY * this.yF + this.nxZ * this.zF) - this.nxW;
+        this.pxWs = (this.pxX * this.xF + this.pxY * this.yF + this.pxZ * this.zF) - this.pxW;
+        this.nyWs = (this.nyX * this.xF + this.nyY * this.yF + this.nyZ * this.zF) - this.nyW;
+        this.pyWs = (this.pyX * this.xF + this.pyY * this.yF + this.pyZ * this.zF) - this.pyW;
+        this.nzWs = (this.nzX * this.xF + this.nzY * this.yF + this.nzZ * this.zF) - this.nzW;
+        this.pzWs = (this.pzX * this.xF + this.pzY * this.yF + this.pzZ * this.zF) - this.pzW;
     }
 
     @Inject(method = "getPlane", at = @At("HEAD"))
@@ -40,36 +46,42 @@ public class MixinFrustum implements FrustumExtended {
                 this.nxY = vec.y();
                 this.nxZ = vec.z();
                 this.nxW = vec.w();
+                this.nxWs = (this.nxX * this.xF + this.nxY * this.yF + this.nxZ * this.zF) - this.nxW;
                 break;
             case 1:
                 this.pxX = vec.x();
                 this.pxY = vec.y();
                 this.pxZ = vec.z();
                 this.pxW = vec.w();
+                this.pxWs = (this.pxX * this.xF + this.pxY * this.yF + this.pxZ * this.zF) - this.pxW;
                 break;
             case 2:
                 this.nyX = vec.x();
                 this.nyY = vec.y();
                 this.nyZ = vec.z();
                 this.nyW = vec.w();
+                this.nyWs = (this.nyX * this.xF + this.nyY * this.yF + this.nyZ * this.zF) - this.nyW;
                 break;
             case 3:
                 this.pyX = vec.x();
                 this.pyY = vec.y();
                 this.pyZ = vec.z();
                 this.pyW = vec.w();
+                this.pyWs = (this.pyX * this.xF + this.pyY * this.yF + this.pyZ * this.zF) - this.pyW;
                 break;
             case 4:
                 this.nzX = vec.x();
                 this.nzY = vec.y();
                 this.nzZ = vec.z();
                 this.nzW = vec.w();
+                this.nzWs = (this.nzX * this.xF + this.nzY * this.yF + this.nzZ * this.zF) - this.nzW;
                 break;
             case 5:
                 this.pzX = vec.x();
                 this.pzY = vec.y();
                 this.pzZ = vec.z();
                 this.pzW = vec.w();
+                this.pzWs = (this.pzX * this.xF + this.pzY * this.yF + this.pzZ * this.zF) - this.pzW;
                 break;
             default:
                 throw new IllegalArgumentException("Invalid index");
@@ -78,8 +90,12 @@ public class MixinFrustum implements FrustumExtended {
 
     @Override
     public boolean fastAabbTest(float minX, float minY, float minZ, float maxX, float maxY, float maxZ) {
-        return this.cubeInFrustum(minX - this.xF, minY - this.yF, minZ - this.zF,
-                maxX - this.xF, maxY - this.yF, maxZ - this.zF);
+        return this.nxX * (this.nxX < 0 ? minX : maxX) + this.nxY * (this.nxY < 0 ? minY : maxY) + this.nxZ * (this.nxZ < 0 ? minZ : maxZ) >= this.nxWs &&
+                this.pxX * (this.pxX < 0 ? minX : maxX) + this.pxY * (this.pxY < 0 ? minY : maxY) + this.pxZ * (this.pxZ < 0 ? minZ : maxZ) >= this.pxWs &&
+                this.nyX * (this.nyX < 0 ? minX : maxX) + this.nyY * (this.nyY < 0 ? minY : maxY) + this.nyZ * (this.nyZ < 0 ? minZ : maxZ) >= this.nyWs &&
+                this.pyX * (this.pyX < 0 ? minX : maxX) + this.pyY * (this.pyY < 0 ? minY : maxY) + this.pyZ * (this.pyZ < 0 ? minZ : maxZ) >= this.pyWs &&
+                this.nzX * (this.nzX < 0 ? minX : maxX) + this.nzY * (this.nzY < 0 ? minY : maxY) + this.nzZ * (this.nzZ < 0 ? minZ : maxZ) >= this.nzWs &&
+                this.pzX * (this.pzX < 0 ? minX : maxX) + this.pzY * (this.pzY < 0 ? minY : maxY) + this.pzZ * (this.pzZ < 0 ? minZ : maxZ) >= this.pzWs;
     }
 
     /**

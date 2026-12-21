@@ -5,7 +5,7 @@ import dev.cornea.pupil.client.model.vertex.buffer.VertexBufferView;
 import dev.cornea.pupil.client.model.vertex.buffer.VertexBufferWriterUnsafe;
 import dev.cornea.pupil.client.model.vertex.formats.quad.QuadVertexSink;
 
-public class QuadVertexBufferWriterUnsafe extends VertexBufferWriterUnsafe implements QuadVertexSink {
+public final class QuadVertexBufferWriterUnsafe extends VertexBufferWriterUnsafe implements QuadVertexSink {
     public QuadVertexBufferWriterUnsafe(VertexBufferView backingBuffer) {
         super(backingBuffer, VanillaVertexTypes.QUADS);
     }

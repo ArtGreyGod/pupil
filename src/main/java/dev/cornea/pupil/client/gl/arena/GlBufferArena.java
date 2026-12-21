@@ -10,17 +10,23 @@ import dev.cornea.pupil.client.gl.buffer.GlMutableBuffer;
 import dev.cornea.pupil.client.gl.device.CommandList;
 import dev.cornea.pupil.client.gl.device.RenderDevice;
 
+import java.util.ArrayDeque;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.function.IntSupplier;
 
 /** One big buffer on the graphics card that many meshes share. Grows when it's full. */
 public class GlBufferArena {
     private static final GlBufferUsage BUFFER_USAGE = GlBufferUsage.GL_STATIC_DRAW;
+    private static final int DEFER_FREE_FRAMES = 2;
 
     private final RenderDevice device;
+    private final IntSupplier frameSupplier;
 
     /** The length of each free range, by where it starts. Ranges never touch each other. */
     private final TreeMap<Integer, Integer> free = new TreeMap<>();
+    /** Freed segments held for {@link #DEFER_FREE_FRAMES} frames so in-flight GPU reads cannot be overwritten. */
+    private final ArrayDeque<GlBufferSegment> pendingFree = new ArrayDeque<>();
 
     private GlMutableBuffer buffer;
 
@@ -30,8 +36,13 @@ public class GlBufferArena {
     private int segments;
 
     public GlBufferArena(RenderDevice device, int initialSize) {
+        this(device, initialSize, () -> 0);
+    }
+
+    public GlBufferArena(RenderDevice device, int initialSize, IntSupplier frameSupplier) {
         this.device = device;
         this.capacity = initialSize;
+        this.frameSupplier = frameSupplier;
 
         try (CommandList commands = device.createCommandList()) {
             this.buffer = this.createBuffer(commands, initialSize);
@@ -47,6 +58,20 @@ public class GlBufferArena {
 
     /** Copies data into this arena. Afterwards, {@link #getBuffer()} might be a different one. */
     public GlBufferSegment upload(CommandList commands, GlBuffer source, int length) {
+        int start = this.allocateRange(commands, length);
+        this.segments++;
+        commands.copyBufferSubData(source, this.buffer, 0, start, length);
+
+        return new GlBufferSegment(this, start, length);
+    }
+
+    public void flushDeferred(int frame) {
+        while (!this.pendingFree.isEmpty() && frame - this.pendingFree.peekFirst().freeFrame >= DEFER_FREE_FRAMES) {
+            this.freeNow(this.pendingFree.pollFirst());
+        }
+    }
+
+    private int allocateRange(CommandList commands, int length) {
         int start = this.takeFreeRange(length);
 
         if (start < 0) {
@@ -58,10 +83,7 @@ public class GlBufferArena {
             }
         }
 
-        this.segments++;
-        commands.copyBufferSubData(source, this.buffer, 0, start, length);
-
-        return new GlBufferSegment(this, start, length);
+        return start;
     }
 
     private void grow(CommandList commands, int used) {
@@ -104,6 +126,11 @@ public class GlBufferArena {
     }
 
     void free(GlBufferSegment segment) {
+        segment.freeFrame = this.frameSupplier.getAsInt();
+        this.pendingFree.addLast(segment);
+    }
+
+    private void freeNow(GlBufferSegment segment) {
         int start = segment.getStart();
         int length = segment.getLength();
 
@@ -132,6 +159,9 @@ public class GlBufferArena {
     }
 
     public void delete() {
+        while (!this.pendingFree.isEmpty()) {
+            this.freeNow(this.pendingFree.pollFirst());
+        }
         try (CommandList commands = this.device.createCommandList()) {
             commands.deleteBuffer(this.buffer);
         }

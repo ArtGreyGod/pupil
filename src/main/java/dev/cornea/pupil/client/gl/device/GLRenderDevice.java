@@ -129,6 +129,7 @@ public class GLRenderDevice implements RenderDevice {
         public void deleteBuffer(GlBuffer buffer) {
             int handle = buffer.handle();
             buffer.invalidateHandle();
+            this.stateTracker.onBufferDeleted(handle);
 
             GL20C.glDeleteBuffers(handle);
         }
@@ -137,6 +138,7 @@ public class GLRenderDevice implements RenderDevice {
         public void deleteVertexArray(GlVertexArray array) {
             int handle = array.handle();
             array.invalidateHandle();
+            this.stateTracker.onVertexArrayDeleted(handle);
 
             GL30C.glDeleteVertexArrays(handle);
         }
@@ -190,7 +192,7 @@ public class GLRenderDevice implements RenderDevice {
 
             // Patches if a shader pack uses tessellation
             int mode = GlCoreContext.get().trianglesMode();
-            GlCoreContext.get().quadIndexBuffer().bindAndEnsureQuads(batch.getMaxQuads());
+            GlCoreContext.get().quadIndexBuffer().ensureQuadsBound(batch.getMaxQuads());
 
             if (multiDraw) {
                 GL32C.nglMultiDrawElementsBaseVertex(mode, batch.getIndexCounts(), GL11C.GL_UNSIGNED_INT, this.zeros, batch.size(), batch.getFirstVertices());

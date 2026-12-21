@@ -25,6 +25,7 @@ import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.chunk.Palette;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
 public class ClonedChunkSection {
@@ -32,6 +33,7 @@ public class ClonedChunkSection {
     private static final LevelChunkSection EMPTY_SECTION = new LevelChunkSection(0);
 
     private final AtomicInteger referenceCount = new AtomicInteger(0);
+    private final AtomicBoolean queuedForReuse = new AtomicBoolean(false);
     private final ClonedChunkSectionCache backingCache;
 
     private final Long2ObjectOpenHashMap<BlockEntity> blockEntities;
@@ -168,8 +170,20 @@ public class ClonedChunkSection {
         this.referenceCount.incrementAndGet();
     }
 
+    public boolean tryAcquireForReuse() {
+        return this.referenceCount.compareAndSet(0, 1);
+    }
+
     public boolean releaseReference() {
         return this.referenceCount.decrementAndGet() <= 0;
+    }
+
+    boolean markQueuedForReuse() {
+        return this.queuedForReuse.compareAndSet(false, true);
+    }
+
+    void markDequeuedFromReuse() {
+        this.queuedForReuse.set(false);
     }
 
     public ClonedChunkSectionCache getBackingCache() {

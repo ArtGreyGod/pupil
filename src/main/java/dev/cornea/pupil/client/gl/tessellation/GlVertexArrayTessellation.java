@@ -1,7 +1,9 @@
 package dev.cornea.pupil.client.gl.tessellation;
 
+import dev.cornea.glcore.gl.GlCoreContext;
 import dev.cornea.pupil.client.gl.array.GlVertexArray;
 import dev.cornea.pupil.client.gl.device.CommandList;
+import org.lwjgl.opengl.GL15C;
 
 public class GlVertexArrayTessellation extends GlAbstractTessellation {
     private final GlVertexArray array;
@@ -15,6 +17,9 @@ public class GlVertexArrayTessellation extends GlAbstractTessellation {
     public void init(CommandList commandList) {
         this.bind(commandList);
         this.bindAttributes(commandList);
+        if (this.primitiveType == GlPrimitiveType.QUADS) {
+            GL15C.glBindBuffer(GL15C.GL_ELEMENT_ARRAY_BUFFER, GlCoreContext.get().quadIndexBuffer().getEboId());
+        }
         this.unbind(commandList);
     }
 

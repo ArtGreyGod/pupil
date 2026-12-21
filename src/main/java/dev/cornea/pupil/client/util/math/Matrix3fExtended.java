@@ -31,4 +31,14 @@ public interface Matrix3fExtended {
     default float transformVecZ(Vector3f dir) {
         return this.transformVecZ(dir.x(), dir.y(), dir.z());
     }
+
+    float m00();
+    float m01();
+    float m02();
+    float m10();
+    float m11();
+    float m12();
+    float m20();
+    float m21();
+    float m22();
 }

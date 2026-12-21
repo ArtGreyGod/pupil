@@ -3,6 +3,7 @@
  */
 package dev.cornea.pupil.client.gui.theme;
 
+import dev.cornea.glcore.gl.GlCoreContext;
 import com.mojang.blaze3d.platform.Window;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
@@ -158,12 +159,14 @@ public final class Theme {
         double scale = window.getGuiScale();
 
         GL11C.glEnable(GL11C.GL_SCISSOR_TEST);
+        GlCoreContext.get().state().setCoreCapability(GL11C.GL_SCISSOR_TEST, true);
         GL11C.glScissor((int) (x1 * scale), (int) (window.getHeight() - y2 * scale),
                 Math.max(0, (int) ((x2 - x1) * scale)), Math.max(0, (int) ((y2 - y1) * scale)));
     }
 
     public static void endScissor() {
         GL11C.glDisable(GL11C.GL_SCISSOR_TEST);
+        GlCoreContext.get().state().setCoreCapability(GL11C.GL_SCISSOR_TEST, false);
     }
 
     /** Nothing if everything fits. */

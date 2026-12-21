@@ -28,6 +28,11 @@ public class ChunkProgram extends GlProgram {
     // The fog shader component used by this program in order to setup the appropriate GL state
     private final ChunkShaderFogComponent fogShader;
 
+    private boolean samplersInitialized;
+    private float lastModelScale = Float.NaN;
+    private float lastTextureScale = Float.NaN;
+    private float lastAlphaCutoff = Float.NaN;
+
     protected ChunkProgram(RenderDevice owner, ResourceLocation name, int handle, Function<ChunkProgram, ChunkShaderFogComponent> fogShaderFunction) {
         super(owner, name, handle);
 
@@ -49,15 +54,28 @@ public class ChunkProgram extends GlProgram {
     }
 
     public void setup(PoseStack matrixStack, float modelScale, float textureScale) {
-        GL20C.glUniform1i(this.uBlockTex, 0);
-        GL20C.glUniform1i(this.uLightTex, 2);
+        if (!this.samplersInitialized) {
+            GL20C.glUniform1i(this.uBlockTex, 0);
+            GL20C.glUniform1i(this.uLightTex, 2);
+            this.samplersInitialized = true;
+        }
 
-        GL20C.glUniform3f(this.uModelScale, modelScale, modelScale, modelScale);
-        GL20C.glUniform2f(this.uTextureScale, textureScale, textureScale);
+        if (this.lastModelScale != modelScale) {
+            GL20C.glUniform3f(this.uModelScale, modelScale, modelScale, modelScale);
+            this.lastModelScale = modelScale;
+        }
+        if (this.lastTextureScale != textureScale) {
+            GL20C.glUniform2f(this.uTextureScale, textureScale, textureScale);
+            this.lastTextureScale = textureScale;
+        }
 
         if (this.uAlphaCutoff >= 0) {
             GlCoreState state = GlCoreContext.get().state();
-            GL20C.glUniform1f(this.uAlphaCutoff, state.alphaTestEnabled ? state.alphaTestRef : -1.0f);
+            float cutoff = state.alphaTestEnabled ? state.alphaTestRef : -1.0f;
+            if (this.lastAlphaCutoff != cutoff) {
+                GL20C.glUniform1f(this.uAlphaCutoff, cutoff);
+                this.lastAlphaCutoff = cutoff;
+            }
         }
 
         this.fogShader.setup();
