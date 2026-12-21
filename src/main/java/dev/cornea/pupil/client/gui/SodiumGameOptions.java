@@ -3,21 +3,32 @@ package dev.cornea.pupil.client.gui;
 import com.google.gson.FieldNamingPolicy;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonParseException;
 import dev.cornea.pupil.client.SodiumClientMod;
 import dev.cornea.pupil.client.gui.options.TextProvider;
 import net.minecraft.client.GraphicsStatus;
-import java.io.FileReader;
+
 import java.io.IOException;
+import java.io.Reader;
 import java.lang.reflect.Modifier;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Arrays;
-import java.util.stream.Stream;
+import java.nio.file.StandardCopyOption;
 
 public class SodiumGameOptions {
-    public final QualitySettings quality = new QualitySettings();
-    public final AdvancedSettings advanced = new AdvancedSettings();
+    public final QualitySettings quality;
+    public final AdvancedSettings advanced;
+
+    public SodiumGameOptions() {
+        this(new QualitySettings(), new AdvancedSettings());
+    }
+
+    private SodiumGameOptions(QualitySettings quality, AdvancedSettings advanced) {
+        this.quality = quality;
+        this.advanced = advanced;
+    }
 
     private Path configPath;
 
@@ -92,39 +103,58 @@ public class SodiumGameOptions {
             .create();
 
     public static SodiumGameOptions load(Path path) {
-        SodiumGameOptions config;
-
+        SodiumGameOptions config = null;
         if (Files.exists(path)) {
-            try (FileReader reader = new FileReader(path.toFile())) {
+            try (Reader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
                 config = GSON.fromJson(reader, SodiumGameOptions.class);
+            } catch (JsonParseException e) {
+                SodiumClientMod.logger().warn("Could not parse {}", path, e);
             } catch (IOException e) {
-                throw new RuntimeException("Could not parse config", e);
+                throw new RuntimeException("Could not read " + path, e);
             }
-        } else {
-            config = new SodiumGameOptions();
+
+            if (config == null || config.quality == null || config.advanced == null
+                    || config.quality.cloudQuality == null || config.quality.weatherQuality == null
+                    || config.quality.smoothLighting == null) {
+                try {
+                    Path backup = Files.createTempFile(path.toAbsolutePath().getParent(), path.getFileName() + ".", ".bak");
+                    Files.copy(path, backup, StandardCopyOption.REPLACE_EXISTING);
+                    SodiumClientMod.logger().warn("Recovering invalid settings. Original saved to {}", backup);
+                } catch (IOException e) {
+                    throw new RuntimeException("Could not back up " + path, e);
+                }
+            }
         }
 
-        config.configPath = path;
-
+        QualitySettings quality = config == null || config.quality == null ? new QualitySettings() : config.quality;
+        AdvancedSettings advanced = config == null || config.advanced == null ? new AdvancedSettings() : config.advanced;
+        if (quality.cloudQuality == null) quality.cloudQuality = GraphicsQuality.DEFAULT;
+        if (quality.weatherQuality == null) quality.weatherQuality = GraphicsQuality.DEFAULT;
+        if (quality.smoothLighting == null) quality.smoothLighting = LightingQuality.HIGH;
+        SodiumGameOptions recovered = new SodiumGameOptions(quality, advanced);
+        recovered.configPath = path.toAbsolutePath();
         try {
-            config.writeChanges();
+            recovered.writeChanges();
         } catch (IOException e) {
             throw new RuntimeException("Couldn't update config file", e);
         }
 
-        return config;
+        return recovered;
     }
 
     public void writeChanges() throws IOException {
         Path dir = this.configPath.getParent();
-
-        if (!Files.exists(dir)) {
-            Files.createDirectories(dir);
-        } else if (!Files.isDirectory(dir)) {
-            throw new IOException("Not a directory: " + dir);
+        Files.createDirectories(dir);
+        Path temp = Files.createTempFile(dir, "pupil-options-", ".tmp");
+        try {
+            Files.write(temp, GSON.toJson(this).getBytes(StandardCharsets.UTF_8));
+            try {
+                Files.move(temp, this.configPath, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            } catch (AtomicMoveNotSupportedException e) {
+                Files.move(temp, this.configPath, StandardCopyOption.REPLACE_EXISTING);
+            }
+        } finally {
+            Files.deleteIfExists(temp);
         }
-
-        Files.write(this.configPath, GSON.toJson(this)
-                .getBytes(StandardCharsets.UTF_8));
     }
 }
