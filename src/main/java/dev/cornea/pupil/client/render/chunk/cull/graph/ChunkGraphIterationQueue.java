@@ -5,9 +5,11 @@ import java.util.Arrays;
 import net.minecraft.core.Direction;
 
 public class ChunkGraphIterationQueue {
+    private static final Direction[] DIRECTIONS = Direction.values();
+
     private int[] positions;
     private ChunkGraphNode[] nodes;
-    private Direction[] directions;
+    private byte[] directionIndices;
 
     private int pos;
     private int capacity;
@@ -19,12 +21,16 @@ public class ChunkGraphIterationQueue {
     public ChunkGraphIterationQueue(int capacity) {
         this.positions = new int[capacity];
         this.nodes = new ChunkGraphNode[capacity];
-        this.directions = new Direction[capacity];
+        this.directionIndices = new byte[capacity];
 
         this.capacity = capacity;
     }
 
     public void add(ChunkGraphNode node, Direction direction) {
+        this.add(node, direction == null ? -1 : direction.ordinal());
+    }
+
+    public void add(ChunkGraphNode node, int directionIndex) {
         int i = this.pos++;
 
         if (i == this.capacity) {
@@ -33,7 +39,7 @@ public class ChunkGraphIterationQueue {
 
         this.positions[i] = node.getId();
         this.nodes[i] = node;
-        this.directions[i] = direction;
+        this.directionIndices[i] = (byte) directionIndex;
     }
 
     private void resize() {
@@ -41,7 +47,7 @@ public class ChunkGraphIterationQueue {
 
         this.positions = Arrays.copyOf(this.positions, this.capacity);
         this.nodes = Arrays.copyOf(this.nodes, this.capacity);
-        this.directions = Arrays.copyOf(this.directions, this.capacity);
+        this.directionIndices = Arrays.copyOf(this.directionIndices, this.capacity);
     }
 
     public ChunkGraphNode getNode(int i) {
@@ -49,7 +55,12 @@ public class ChunkGraphIterationQueue {
     }
 
     public Direction getDirection(int i) {
-        return this.directions[i];
+        int idx = this.directionIndices[i];
+        return idx < 0 ? null : DIRECTIONS[idx];
+    }
+
+    public int getDirectionIndex(int i) {
+        return this.directionIndices[i];
     }
 
     public void clear() {

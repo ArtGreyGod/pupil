@@ -4,6 +4,7 @@ public class GlBufferSegment {
     private final GlBufferArena arena;
     private final int start;
     private final int len;
+    int freeFrame;
 
     GlBufferSegment(GlBufferArena arena, int start, int len) {
         this.arena = arena;

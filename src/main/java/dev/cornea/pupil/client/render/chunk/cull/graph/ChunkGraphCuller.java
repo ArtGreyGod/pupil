@@ -44,9 +44,9 @@ public class ChunkGraphCuller implements ChunkCuller {
 
         for (int i = 0; i < queue.size(); i++) {
             ChunkGraphNode node = queue.getNode(i);
-            Direction flow = queue.getDirection(i);
+            int flow = queue.getDirectionIndex(i);
 
-            for (Direction dir : DirectionUtil.ALL_DIRECTIONS) {
+            for (int dir = 0; dir < 6; dir++) {
                 if (this.isCulled(node, flow, dir)) {
                     continue;
                 }
@@ -54,7 +54,8 @@ public class ChunkGraphCuller implements ChunkCuller {
                 ChunkGraphNode adj = node.getConnectedNode(dir);
 
                 if (adj != null && this.isWithinRenderDistance(adj)) {
-                    this.bfsEnqueue(node, adj, dir.getOpposite());
+                    // Direction ordinals pair opposites: DOWN(0)/UP(1), NORTH(2)/SOUTH(3), WEST(4)/EAST(5).
+                    this.bfsEnqueue(node, adj, dir ^ 1);
                 }
             }
         }
@@ -69,12 +70,12 @@ public class ChunkGraphCuller implements ChunkCuller {
         return x <= this.renderDistance && z <= this.renderDistance;
     }
 
-    private boolean isCulled(ChunkGraphNode node, Direction from, Direction to) {
+    private boolean isCulled(ChunkGraphNode node, int from, int to) {
         if (node.canCull(to)) {
             return true;
         }
 
-        return this.useOcclusionCulling && from != null && !node.isVisibleThrough(from, to);
+        return this.useOcclusionCulling && from >= 0 && !node.isVisibleThrough(from, to);
     }
 
     private void initSearch(Camera camera, FrustumExtended frustum, int frame, boolean spectator) {
@@ -104,7 +105,7 @@ public class ChunkGraphCuller implements ChunkCuller {
                 this.useOcclusionCulling = false;
             }
 
-            this.visible.add(rootNode, null);
+            this.visible.add(rootNode, -1);
         } else {
             chunkY = Mth.clamp(origin.getY() >> 4, 0, 15);
 
@@ -128,13 +129,13 @@ public class ChunkGraphCuller implements ChunkCuller {
             bestNodes.sort(Comparator.comparingDouble(node -> node.getSquaredDistance(origin)));
 
             for (ChunkGraphNode node : bestNodes) {
-                this.visible.add(node, null);
+                this.visible.add(node, -1);
             }
         }
     }
 
 
-    private void bfsEnqueue(ChunkGraphNode parent, ChunkGraphNode node, Direction flow) {
+    private void bfsEnqueue(ChunkGraphNode parent, ChunkGraphNode node, int flow) {
         if (node.getLastVisibleFrame() == this.activeFrame) {
             return;
         }

@@ -8,6 +8,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Quaternion;
 import java.util.ArrayDeque;
@@ -15,6 +16,11 @@ import java.util.Deque;
 
 @Mixin(PoseStack.class)
 public class MixinMatrixStack {
+    @Unique
+    private static final int MAX_SHARED_POOL = 256;
+    @Unique
+    private static final ArrayDeque<PoseStack.Pose> SHARED_POOL = new ArrayDeque<>();
+
     @Shadow
     @Final
     private Deque<PoseStack.Pose> poseStack;
@@ -30,7 +36,8 @@ public class MixinMatrixStack {
     @Overwrite
     public void pushPose() {
         PoseStack.Pose last = this.poseStack.getLast();
-        PoseStack.Pose pose = this.unusedPoses.pollLast();
+        boolean onRender = RenderSystem.isOnRenderThread();
+        PoseStack.Pose pose = onRender ? SHARED_POOL.pollLast() : this.unusedPoses.pollLast();
 
         if (pose == null) {
             pose = PoseAccessor.create(last.pose().copy(), last.normal().copy());
@@ -48,7 +55,14 @@ public class MixinMatrixStack {
      */
     @Overwrite
     public void popPose() {
-        this.unusedPoses.addLast(this.poseStack.removeLast());
+        PoseStack.Pose pose = this.poseStack.removeLast();
+        if (RenderSystem.isOnRenderThread()) {
+            if (SHARED_POOL.size() < MAX_SHARED_POOL) {
+                SHARED_POOL.addLast(pose);
+            }
+        } else {
+            this.unusedPoses.addLast(pose);
+        }
     }
 
     /**

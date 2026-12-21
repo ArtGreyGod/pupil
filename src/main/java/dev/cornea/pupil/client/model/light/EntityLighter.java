@@ -1,5 +1,6 @@
 package dev.cornea.pupil.client.model.light;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import dev.cornea.pupil.client.render.entity.EntityLightSampler;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
@@ -11,6 +12,7 @@ public class EntityLighter {
 
     private static final double MAX_LIGHT_VAL = 15.0;
     private static final double MAX_LIGHTMAP_COORD = 240.0D;
+    private static final BlockPos.MutableBlockPos SHARED_POS = new BlockPos.MutableBlockPos();
 
     public static <T extends Entity> int getBlendedLight(EntityLightSampler<T> lighter, T entity, float tickDelta) {
         boolean calcBlockLight = !entity.isOnFire();
@@ -45,7 +47,7 @@ public class EntityLighter {
         double sl = 0;
         double bl = 0;
 
-        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        BlockPos.MutableBlockPos pos = RenderSystem.isOnRenderThread() ? SHARED_POS : new BlockPos.MutableBlockPos();
 
         // Iterate over every block in the sampling volume
         for (int bX = bMinX; bX < bMaxX; bX++) {

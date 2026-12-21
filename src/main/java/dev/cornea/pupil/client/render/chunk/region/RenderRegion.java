@@ -9,6 +9,8 @@ import dev.cornea.pupil.client.gl.device.CommandList;
 import dev.cornea.pupil.client.gl.device.RenderDevice;
 import dev.cornea.pupil.client.gl.tessellation.GlTessellation;
 
+import java.util.function.IntSupplier;
+
 /**
  * A block of chunk sections whose meshes are in one buffer, so that all of them can be drawn with one call. Each vertex
  * knows the index of its section, see {@link #getSectionIndex}.
@@ -32,10 +34,15 @@ public class RenderRegion {
 
     /** @param x the position, in regions */
     public RenderRegion(RenderDevice device, int x, int y, int z) {
+        this(device, x, y, z, () -> 0);
+    }
+
+    /** @param x the position, in regions */
+    public RenderRegion(RenderDevice device, int x, int y, int z, IntSupplier frameSupplier) {
         this.x = x;
         this.y = y;
         this.z = z;
-        this.arena = new GlBufferArena(device, INITIAL_SIZE);
+        this.arena = new GlBufferArena(device, INITIAL_SIZE, frameSupplier);
     }
 
     public static int toRegionX(int sectionX) {

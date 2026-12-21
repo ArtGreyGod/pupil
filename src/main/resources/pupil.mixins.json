@@ -44,8 +44,10 @@
     "features.entity.smooth_lighting.MixinPaintingEntityRenderer",
     "features.framebuffer.MixinMinecraftClient",
     "features.framebuffer.MixinRenderTarget",
+    "features.framebuffer.MixinScreenshot",
     "features.framebuffer.MixinWindow",
     "features.framebuffer.MixinWorldRenderer",
+    "features.framebuffer.NativeImageAccessor",
     "features.gui.MixinDebugHud",
     "features.gui.fast_loading_screen.MixinLevelLoadingScreen",
     "features.gui.font.MixinGlyphRenderer",
@@ -67,6 +69,7 @@
     "features.render_layer.MixinRenderType",
     "features.texture_tracking.MixinSprite",
     "features.texture_tracking.MixinSpriteAtlasTexture",
+    "features.world.MixinCubicSampler",
     "features.world_ticking.MixinClientWorld"
   ]
 }

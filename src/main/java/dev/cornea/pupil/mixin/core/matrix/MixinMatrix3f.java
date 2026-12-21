@@ -53,6 +53,16 @@ public class MixinMatrix3f implements Matrix3fExtended {
         return this.m20 * x + this.m21 * y + this.m22 * z;
     }
 
+    @Override public float m00() { return this.m00; }
+    @Override public float m01() { return this.m01; }
+    @Override public float m02() { return this.m02; }
+    @Override public float m10() { return this.m10; }
+    @Override public float m11() { return this.m11; }
+    @Override public float m12() { return this.m12; }
+    @Override public float m20() { return this.m20; }
+    @Override public float m21() { return this.m21; }
+    @Override public float m22() { return this.m22; }
+
     @Override
     public void rotate(Quaternion quaternion) {
         boolean x = quaternion.i() != 0.0F;

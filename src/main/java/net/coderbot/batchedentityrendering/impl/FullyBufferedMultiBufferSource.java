@@ -56,6 +56,8 @@ public class FullyBufferedMultiBufferSource extends MultiBufferSource.BufferSour
 	}
 
 	private boolean isReady;
+	private RenderType lastRenderType;
+	private int lastAffinity = -1;
 	private Map<RenderType, List<BufferSegment>> typeToSegment = new HashMap<>();
 	private List<RenderType> renderOrder = new ArrayList<>();
 
@@ -68,6 +70,10 @@ public class FullyBufferedMultiBufferSource extends MultiBufferSource.BufferSour
 		}
 
 		renderOrderManager.begin(renderType);
+		if (renderType == lastRenderType && lastAffinity >= 0) {
+			return builders[lastAffinity].getBuffer(renderType);
+		}
+
 		Integer affinity = affinities.get(renderType);
 
 		if (affinity == null) {
@@ -90,6 +96,8 @@ public class FullyBufferedMultiBufferSource extends MultiBufferSource.BufferSour
 			affinities.put(renderType, affinity);
 		}
 
+		lastRenderType = renderType;
+		lastAffinity = affinity;
 		return builders[affinity].getBuffer(renderType);
 	}
 
@@ -120,6 +128,8 @@ public class FullyBufferedMultiBufferSource extends MultiBufferSource.BufferSour
 
 		renderOrderManager.reset();
 		affinities.clear();
+		lastRenderType = null;
+		lastAffinity = -1;
 
 		profiler.pop();
 	}

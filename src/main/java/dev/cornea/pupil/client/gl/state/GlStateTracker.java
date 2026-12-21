@@ -28,9 +28,10 @@ public class GlStateTracker {
     
     private boolean makeBufferActive(GlBufferTarget target, int buffer) {
         int prevBuffer = this.bufferState[target.ordinal()];
-        
+
         if (prevBuffer == UNASSIGNED_HANDLE) {
-            this.bufferRestoreState[target.ordinal()] = GL20C.glGetInteger(target.getBindingParameter());
+            this.bufferRestoreState[target.ordinal()] = 0;
+            prevBuffer = 0;
         }
 
         this.bufferState[target.ordinal()] = buffer;
@@ -46,7 +47,8 @@ public class GlStateTracker {
         int prevArray = this.vertexArrayState;
 
         if (prevArray == UNASSIGNED_HANDLE) {
-            this.vertexArrayRestoreState = GL20C.glGetInteger(GL30C.GL_VERTEX_ARRAY_BINDING);
+            this.vertexArrayRestoreState = 0;
+            prevArray = 0;
         }
 
         this.vertexArrayState = array;
@@ -65,6 +67,27 @@ public class GlStateTracker {
         if (this.vertexArrayState != this.vertexArrayRestoreState &&
                 this.vertexArrayRestoreState != UNASSIGNED_HANDLE) {
             GL30C.glBindVertexArray(this.vertexArrayRestoreState);
+        }
+    }
+
+    public void onBufferDeleted(int handle) {
+        // OpenGL implicitly unbinds a deleted buffer from every target in the active context.
+        for (int i = 0; i < GlBufferTarget.COUNT; i++) {
+            if (this.bufferState[i] == handle) {
+                this.bufferState[i] = GlBuffer.NULL_BUFFER_ID;
+            }
+            if (this.bufferRestoreState[i] == handle) {
+                this.bufferRestoreState[i] = GlBuffer.NULL_BUFFER_ID;
+            }
+        }
+    }
+
+    public void onVertexArrayDeleted(int handle) {
+        if (this.vertexArrayState == handle) {
+            this.vertexArrayState = GlVertexArray.NULL_ARRAY_ID;
+        }
+        if (this.vertexArrayRestoreState == handle) {
+            this.vertexArrayRestoreState = GlVertexArray.NULL_ARRAY_ID;
         }
     }
 

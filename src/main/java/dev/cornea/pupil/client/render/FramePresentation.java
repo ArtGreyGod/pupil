@@ -10,6 +10,7 @@ package dev.cornea.pupil.client.render;
  */
 public class FramePresentation {
     private static volatile boolean copy = true;
+    private static volatile boolean directAllowed = true;
 
     public static boolean shouldCopy() {
         return copy;
@@ -17,5 +18,13 @@ public class FramePresentation {
 
     public static void setCopy(boolean copy) {
         FramePresentation.copy = copy;
+    }
+
+    public static boolean isDirectAllowed() {
+        return directAllowed;
+    }
+
+    public static void setDirectAllowed(boolean allowed) {
+        FramePresentation.directAllowed = allowed;
     }
 }

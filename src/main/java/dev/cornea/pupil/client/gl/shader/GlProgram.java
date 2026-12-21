@@ -31,12 +31,16 @@ public abstract class GlProgram extends GlObject {
 
     public void bind() {
         GL20C.glUseProgram(this.handle());
-        GlCoreContext.get().state().externalProgram = this.handle();
+        dev.cornea.glcore.state.GlCoreState state = GlCoreContext.get().state();
+        state.externalProgram = this.handle();
+        state.activeFixedProgram = 0;
     }
 
     public void unbind() {
         GL20C.glUseProgram(0);
-        GlCoreContext.get().state().externalProgram = 0;
+        dev.cornea.glcore.state.GlCoreState state = GlCoreContext.get().state();
+        state.externalProgram = 0;
+        state.activeFixedProgram = 0;
     }
 
     public ResourceLocation getName() {
