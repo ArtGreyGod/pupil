@@ -12,6 +12,7 @@ import dev.cornea.pupil.client.render.chunk.data.ChunkRenderData;
 public class ChunkBuildResult<T extends ChunkGraphicsState> {
     public final ChunkRenderContainer<T> render;
     public final ChunkRenderData data;
+    public long generation;
 
     public ChunkBuildResult(ChunkRenderContainer<T> render, ChunkRenderData data) {
         this.render = render;

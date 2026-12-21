@@ -16,7 +16,7 @@ public class ClonedChunkSectionCache {
         this.world = world;
     }
 
-    public ClonedChunkSection acquire(int x, int y, int z) {
+    public synchronized ClonedChunkSection acquire(int x, int y, int z) {
         long key = SectionPos.asLong(x, y, z);
         ClonedChunkSection section = this.byPosition.get(key);
 
@@ -37,7 +37,10 @@ public class ClonedChunkSectionCache {
         if (!this.inactivePool.isEmpty()) {
             section = this.inactivePool.remove();
 
-            this.byPosition.remove(section.getPosition().asLong());
+            long oldKey = section.getPosition().asLong();
+            if (this.byPosition.get(oldKey) == section) {
+                this.byPosition.remove(oldKey);
+            }
         } else {
             section = this.allocate();
         }
@@ -50,11 +53,11 @@ public class ClonedChunkSectionCache {
         return section;
     }
 
-    public void invalidate(int x, int y, int z) {
+    public synchronized void invalidate(int x, int y, int z) {
         this.byPosition.remove(SectionPos.asLong(x, y, z));
     }
 
-    public void release(ClonedChunkSection section) {
+    public synchronized void release(ClonedChunkSection section) {
         if (section.releaseReference()) {
             this.tryReclaim(section);
         }

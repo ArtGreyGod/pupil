@@ -265,7 +265,14 @@ public class ChunkBuilder<T extends ChunkGraphicsState> {
     }
 
     public CompletableFuture<ChunkBuildResult<T>> scheduleRebuildTaskAsync(ChunkRenderContainer<T> render, boolean important) {
-        return this.schedule(this.createRebuildTask(render), important);
+        ChunkRenderBuildTask<T> task = this.createRebuildTask(render);
+        long generation = render.getRebuildGeneration();
+        CompletableFuture<ChunkBuildResult<T>> future = this.schedule(task, important);
+        render.setRebuildTask(future);
+        return future.thenApply(result -> {
+            result.generation = generation;
+            return result;
+        });
     }
 
     /**

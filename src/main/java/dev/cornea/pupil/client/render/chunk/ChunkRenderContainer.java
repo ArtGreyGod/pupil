@@ -25,7 +25,8 @@ public class ChunkRenderContainer<T extends ChunkGraphicsState> {
     private final ChunkRenderColumn<T> column;
 
     private ChunkRenderData data = ChunkRenderData.ABSENT;
-    private CompletableFuture<Void> rebuildTask = null;
+    private long rebuildGeneration;
+    private CompletableFuture<?> rebuildTask;
 
     private boolean needsRebuild;
     private boolean needsImportantRebuild;
@@ -53,10 +54,19 @@ public class ChunkRenderContainer<T extends ChunkGraphicsState> {
         this.needsRebuild = false;
         this.needsImportantRebuild = false;
 
+        this.rebuildGeneration++;
         if (this.rebuildTask != null) {
             this.rebuildTask.cancel(false);
             this.rebuildTask = null;
         }
+    }
+
+    public void setRebuildTask(CompletableFuture<?> task) {
+        this.rebuildTask = task;
+    }
+
+    public long getRebuildGeneration() {
+        return this.rebuildGeneration;
     }
 
     public ChunkRenderData getData() {
