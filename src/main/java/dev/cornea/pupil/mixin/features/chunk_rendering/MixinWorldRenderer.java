@@ -154,15 +154,13 @@ public abstract class MixinWorldRenderer {
 
     @Redirect(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/lighting/LevelLightEngine;runUpdates(IZZ)I"))
     private int pupil$budgetClientLightUpdates(LevelLightEngine lightEngine, int maxUpdateCount, boolean doSkylight, boolean skipEdgeLightPropagation) {
-        if (!lightEngine.hasLightWork()) {
-            return maxUpdateCount;
-        }
-
         // Spread bulk client-side lighting updates across frames instead of freezing for hundreds of ms on chunk loads.
         long deadline = System.nanoTime() + 2_000_000L;
         int remaining = maxUpdateCount;
 
-        while (lightEngine.hasLightWork()) {
+        // At least one pass every frame, like vanilla. hasLightWork() doesn't count light data from the server that waits
+        // to be applied, nor a pass that ran out of budget before swapping in its results; both only happen in a pass.
+        do {
             int batch = Math.min(remaining, 256);
             int leftover = lightEngine.runUpdates(batch, doSkylight, skipEdgeLightPropagation);
             remaining -= (batch - leftover);
@@ -170,7 +168,7 @@ public abstract class MixinWorldRenderer {
             if (remaining <= 0 || System.nanoTime() >= deadline) {
                 break;
             }
-        }
+        } while (lightEngine.hasLightWork());
 
         return remaining;
     }
